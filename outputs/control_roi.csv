@@ -1,5 +1,5 @@
 control,scenario,cost_status,upfront,amortization_years,annual,annualized_cost,ale_before,ale_after,risk_reduction_per_year,p95_before,p95_after,p99_before,p99_after,net_benefit_per_year,rosi,break_even_reduction
-Cloud / offline backups + tested restore (Backblaze Business Backup),Ransomware on back-office systems,provided,0,1,594,594.0,34315.3769,22292.5308,12022.8461,318913.9493,205733.2101,663200.8776,433795.2441,11428.8461,19.2405,0.0173
+Cloud / offline backups + tested restore (Backblaze Business Backup),Ransomware on back-office systems,provided,0,1,594,594.0,34315.3769,30775.6763,3539.7006,318913.9493,286653.5107,663200.8776,594049.5586,2945.7006,4.9591,0.0173
 Square E2EE + tamper inspections,POS card-data breach / skimming,provided,2990,4,0,747.5,4005.5741,3682.4566,323.1175,36207.5709,34940.2852,81530.3046,80035.8416,-424.3825,-0.5677,0.1866
-Hardware-key MFA + payment-change callback verification,Business email compromise / invoice fraud,provided,348,4,320,407.0,21938.893,5871.7445,16067.1485,134026.2778,47783.3626,214202.7299,139862.6052,15660.1485,38.477,0.0186
-ALL CONTROLS TOGETHER,COMBINED (all three),provided,nan,nan,nan,1748.5,60259.844,31846.7319,28413.112,352309.6638,220959.5703,696287.5712,448879.2304,26664.612,15.25,0.029
+Hardware-key MFA + payment-change callback verification,Business email compromise / invoice fraud,provided,348,4,320,407.0,21938.893,12240.0549,9698.838,134026.2778,97856.1017,214202.7299,174226.7196,9291.838,22.8301,0.0186
+ALL CONTROLS TOGETHER,COMBINED (all three),provided,nan,nan,nan,1748.5,60259.844,46698.1878,13561.6562,352309.6638,306543.2937,696287.5712,616356.4091,11813.1562,6.7562,0.029

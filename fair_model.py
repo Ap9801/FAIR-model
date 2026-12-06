@@ -229,8 +229,54 @@ def validate_assumptions(cfg: dict) -> None:
             raise AssumptionError(f"control {c_name}: annualized cost must be > 0 to compute ROSI")
         sc = cfg["scenarios"][ctl["applies_to"]]
         for eff in ctl["effects"]:
-            _check_dist(eff["multiplier"], f"control {c_name} -> {eff['target']}", profile)
+            where = f"control {c_name} -> {eff['target']}"
+            if eff["multiplier"].get("dist") == "effectiveness":
+                _check_effectiveness(eff["multiplier"], where, profile)
+            else:
+                _check_dist(eff["multiplier"], where, profile)
             _check_target(eff["target"], sc, f"control {c_name}")
+
+
+def _spec_bounds(spec: dict, profile: dict) -> tuple[float, float]:
+    """(lowest, highest) value a pert / constant / ref spec can take."""
+    if "ref" in spec:
+        v = _resolve_ref(spec["ref"], profile)
+        return v, v
+    if spec.get("dist") == "constant":
+        return float(spec["value"]), float(spec["value"])
+    if spec.get("dist") == "pert":
+        return float(spec["min"]), float(spec["max"])
+    raise AssumptionError("effectiveness factors must be pert, constant or ref")
+
+
+def _check_effectiveness(spec: dict, where: str, profile: dict) -> None:
+    """Effectiveness form: multiplier = 1 - scale x product(factors), each factor in [0, 1]."""
+    factors = spec.get("factors")
+    if not factors:
+        raise AssumptionError(f"{where}: effectiveness needs at least one factor")
+    for f_name, f_spec in factors.items():
+        fw = f"{where}.factors.{f_name}"
+        _check_dist(f_spec, fw, profile)
+        try:
+            lo, hi = _spec_bounds(f_spec, profile)
+        except AssumptionError as e:
+            raise AssumptionError(f"{fw}: {e}") from None
+        if lo < 0 or hi > 1:
+            raise AssumptionError(f"{fw}: effectiveness factors must be between 0 and 1, got {lo}-{hi}")
+    if spec.get("scale", 1.0) < 0:
+        raise AssumptionError(f"{where}: scale must be >= 0")
+
+
+def max_effectiveness(spec: dict, profile: dict | None = None) -> float:
+    """Largest reduction (1 - multiplier) a control multiplier spec can imply, before capping."""
+    profile = profile or {}
+    if spec.get("dist") == "effectiveness":
+        out = spec.get("scale", 1.0)
+        for f_spec in spec["factors"].values():
+            lo, hi = _spec_bounds(f_spec, profile)
+            out *= (1 - lo) if f_spec.get("complement") else hi
+        return out
+    return 1.0 - min(spec[k] for k in ("min", "most_likely", "max", "value") if spec.get(k) is not None)
 
 
 def _check_target(target: str, scenario: dict, where: str) -> None:
@@ -275,6 +321,13 @@ def sample(spec: dict, n: int, rng: np.random.Generator, profile: dict) -> np.nd
     if "ref" in spec:
         return np.full(n, _resolve_ref(spec["ref"], profile))
     dist = spec["dist"]
+    if dist == "effectiveness":
+        # multiplier = 1 - scale x product of factors (complement: true uses 1 - factor)
+        eff = np.ones(n)
+        for f_spec in spec["factors"].values():
+            x = sample(f_spec, n, rng, profile)
+            eff *= (1.0 - x) if f_spec.get("complement") else x
+        return 1.0 - np.clip(eff * spec.get("scale", 1.0), 0.0, 1.0)
     if dist == "constant":
         return np.full(n, float(spec["value"]))
     if dist == "pert":
@@ -589,11 +642,15 @@ def scale_effectiveness(cfg: dict, control: str, factor: float) -> dict:
     Effectiveness = the reduction a multiplier implies (1 - multiplier). Each
     range parameter m becomes 1 - factor * (1 - m), floored at 0 (a control
     can't remove more than 100%). factor 0.5 = half as effective, 1.5 = 50%
-    more effective, 0 = no effect at all.
+    more effective, 0 = no effect at all. For a `dist: effectiveness` multiplier
+    the product of factors is scaled instead, and sample() caps it at 100%.
     """
     out = copy.deepcopy(cfg)
     for eff in out["controls"][control]["effects"]:
         spec = eff["multiplier"]
+        if spec.get("dist") == "effectiveness":  # scale the product; sample() caps it at 100%
+            spec["scale"] = spec.get("scale", 1.0) * factor
+            continue
         for key in _SCALABLE:
             if spec.get(key) is not None:
                 spec[key] = max(0.0, 1.0 - factor * (1.0 - spec[key]))
@@ -630,7 +687,12 @@ def _walk_inputs(cfg: dict):
     for c_name, ctl in cfg.get("controls", {}).items():
         yield f"controls.{c_name}.cost", ctl["cost"].get("citations")
         for eff in ctl["effects"]:
-            yield f"controls.{c_name}.effect -> {eff['target']}", eff.get("citations")
+            base = f"controls.{c_name}.effect -> {eff['target']}"
+            if eff["multiplier"].get("dist") == "effectiveness":
+                for f_name, f_spec in eff["multiplier"]["factors"].items():
+                    yield f"{base}.{f_name}", f_spec.get("citations")
+            else:
+                yield base, eff.get("citations")
 
 
 def _text(c) -> str:

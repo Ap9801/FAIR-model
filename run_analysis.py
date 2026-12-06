@@ -38,6 +38,7 @@ from fair_model import (  # noqa: E402
     derived_values,
     exceedance_curve,
     load_assumptions,
+    max_effectiveness,
     point_value,
     rosi,
     scale_effectiveness,
@@ -56,7 +57,7 @@ GRID = "#e4e3df"
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a"]   # categorical slots 1-3, fixed order
 BASELINE = "#8d8c87"                         # neutral for "today" comparisons
 SENS_FACTORS = (0.5, 2.0)        # frequency halved / doubled
-EFF_FACTORS = (0.5, 1.0, 1.5)    # control effectiveness 50% lower / placeholder / 50% higher
+EFF_FACTORS = (0.5, 1.0, 1.5)    # control effectiveness 50% lower / as modelled / 50% higher
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -225,7 +226,7 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
     if cb_rows:
         write_csv(out / "card_brand_stats.csv", cb_rows)
 
-    # ---- Control-effectiveness sensitivity (50% lower / placeholder / 50% higher) --------
+    # ---- Control-effectiveness sensitivity (50% lower / as modelled / 50% higher) --------
     eff_sens = []
     for c in ctl_names:
         s = controls[c]["applies_to"]
@@ -234,9 +235,8 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
         for k in EFF_FACTORS:
             cfg_k = scale_effectiveness(cfg, c, k)
             after = simulate_scenario(cfg_k, s, [c]).annual_loss.mean()
-            capped = any(1.0 - k * (1.0 - e["multiplier"].get(p)) < 0
-                         for e in controls[c]["effects"] for p in ("min", "most_likely", "max")
-                         if e["multiplier"].get(p) is not None)
+            capped = any(k * max_effectiveness(e["multiplier"], cfg.get("business_profile")) > 1.0
+                         for e in controls[c]["effects"])
             eff_sens.append({
                 "control": controls[c]["label"], "effectiveness_factor": k,
                 "loss_avoided_per_year": float(before - after),
@@ -248,8 +248,11 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
 
     # ---- Fragility of the card-breach control's case ------------------------------------
     fragility = terminal_fragility(cfg, combined, base)
+    break_even = chain_wide_break_even(cfg)
     if fragility:
         write_csv(out / "fragility_terminal.csv", fragility)
+    if break_even:
+        write_csv(out / "break_even_chain_wide.csv", [break_even])
 
     # ---- Charts & report ----------------------------------------------------------------
     plot_lec_baseline(base, combined, out / "lec_baseline.png")
@@ -259,21 +262,64 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
     missing = uncited_inputs(cfg)
     estimates = analyst_estimates(cfg)
     write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens, cb_rows,
-                 missing, estimates, out / "results.md", fragility)
-    print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, cfg, out)
+                 missing, estimates, out / "results.md", fragility, break_even)
+    print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, cfg, out, break_even)
+
+
+def _card_control(cfg):
+    """(scenario, card_brand component index, control) for the card-breach control, or None."""
+    found = [(s, i) for s, sc in cfg["scenarios"].items()
+             for i, comp in enumerate(sc["loss_components"]) if comp.get("kind") == "card_brand"]
+    if not found:
+        return None
+    s, i = found[0]
+    ctls = [c for c, ctl in cfg.get("controls", {}).items() if ctl["applies_to"] == s]
+    return (s, i, ctls[0]) if ctls else None
+
+
+def chain_wide_break_even(cfg, tol: float = 0.0005) -> dict | None:
+    """Share of card-breach events on the chain-wide path at which the card control's ROSI = 0.
+
+    Bisection on the baseline chain_wide_probability (applied with and without the
+    control). Every run shares random numbers, so ROSI is a smooth function of p.
+    """
+    found = _card_control(cfg)
+    if not found:
+        return None
+    s, i, c = found
+    cost = annualized_cost(cfg["controls"][c]["cost"])
+    modelled = point_value(cfg["scenarios"][s]["loss_components"][i]["factors"]["chain_wide_probability"])
+
+    def at(p):
+        x = copy.deepcopy(cfg)
+        x["scenarios"][s]["loss_components"][i]["factors"]["chain_wide_probability"] = \
+            {"dist": "constant", "value": p}
+        b, a = simulate_scenario(x, s).annual_loss.mean(), simulate_scenario(x, s, [c]).annual_loss.mean()
+        return rosi(b, a, cost), b - a
+
+    lo, hi = 0.0, 1.0
+    r_lo, r_hi = at(lo)[0], at(hi)[0]
+    out = {"control": cfg["controls"][c]["label"], "modelled_chain_wide_share": modelled,
+           "annualized_cost": cost, "rosi_all_single_store": r_lo, "rosi_all_chain_wide": r_hi}
+    if r_lo >= 0 or r_hi < 0:   # pays off everywhere, or nowhere
+        out["break_even_chain_wide_share"] = 0.0 if r_lo >= 0 else float("nan")
+        return out
+    while hi - lo > tol:
+        mid = (lo + hi) / 2
+        if at(mid)[0] < 0:
+            lo = mid
+        else:
+            hi = mid
+    out["break_even_chain_wide_share"] = (lo + hi) / 2
+    return out
 
 
 def terminal_fragility(cfg, combined, base) -> list[dict]:
     """ROSI of the card-breach control under alternative readings of the card-brand rules."""
-    found = [(s, i) for s, sc in cfg["scenarios"].items()
-             for i, comp in enumerate(sc["loss_components"]) if comp.get("kind") == "card_brand"]
+    found = _card_control(cfg)
     if not found:
         return []
-    s, i = found[0]
-    ctls = [c for c, ctl in cfg.get("controls", {}).items() if ctl["applies_to"] == s]
-    if not ctls:
-        return []
-    c = ctls[0]
+    s, i, c = found
     cost = annualized_cost(cfg["controls"][c]["cost"])
     other = float((combined - base[s].annual_loss).mean())
 
@@ -459,7 +505,7 @@ def plot_lec_controls(cfg, base, with_ctl, combined, combined_all, path: Path) -
     fig.suptitle("How each control shifts the loss exceedance curve", x=0.01, ha="left",
                  fontweight="bold", fontsize=12)
     fig.text(0.01, 0.005, "Dashed gray = today. Solid = with the control. A curve further "
-             "down/left means smaller and rarer losses. Control effectiveness ranges are unsourced placeholders.",
+             "down/left means smaller and rarer losses. Control effectiveness is partly sourced; see assumptions.yaml.",
              fontsize=7.5, color=INK_2)
     fig.tight_layout(rect=(0, 0.02, 1, 0.97))
     fig.savefig(path)
@@ -494,7 +540,7 @@ def plot_control_value(ctl_rows, path: Path) -> None:
     ax.legend(loc="lower right", fontsize=8.5)
     pending = [r["control"] for r in rows if r["cost_status"] != "provided"]
     note = ("Cost pending confirmation: " + "; ".join(pending) + ". ") if pending else ""
-    fig.text(0.01, 0.01, note + "Control effectiveness ranges are unsourced placeholders.",
+    fig.text(0.01, 0.01, note + "Control effectiveness is partly sourced; see assumptions.yaml.",
              fontsize=7.5, color=INK_2)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(path)
@@ -584,7 +630,7 @@ def _cross_checks(cfg, ctx, cb_rows) -> list[str]:
 
 
 def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens, cb_rows,
-                 missing, estimates, path: Path, fragility=None) -> None:
+                 missing, estimates, path: Path, fragility=None, break_even=None) -> None:
     ctx = _context(cfg)
     controls = cfg.get("controls", {})
     pending = [controls[c]["label"] + f" ({controls[c]['cost'].get('cost_status')})"
@@ -594,8 +640,8 @@ def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens,
         "",
         f"- Assumptions file: `{assumptions}`",
         f"- Iterations: {n:,} simulated years per scenario; seed {cfg['simulation']['seed']}",
-        "- Ransomware/BEC magnitudes, card-breach fixed costs and card-brand rules, and control costs "
-        "are sourced (see citations in the assumptions file). "
+        "- Ransomware/BEC magnitudes, card-breach fixed costs and card-brand rules, control costs and "
+        "the main control-effectiveness figures are sourced (see citations in the assumptions file). "
         f"**{len(estimates)} inputs are analyst estimates** (including every event frequency), "
         "listed at the end of this file.",
         f"- **{len(missing)} inputs still have no citation** (placeholders), listed at the end of this file.",
@@ -691,6 +737,20 @@ def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens,
             L.append(f"| {r['case']} | {money(r['scenario_ale'])} | {money(r['combined_ale'])} | "
                      f"{pct(r['p_brand_charge_per_event'])} | {money(r['control_loss_avoided'])} | "
                      f"**{r['control_rosi'] * 100:,.0f}%** |")
+    if break_even:
+        be = break_even["break_even_chain_wide_share"]
+        L += ["", "### Decision threshold: break-even share of chain-wide card breaches", ""]
+        if np.isnan(be):
+            L.append(f"{break_even['control']} does not pay for itself even if every card breach is chain-wide.")
+        elif be == 0:
+            L.append(f"{break_even['control']} pays for itself even if every card breach is single-store.")
+        else:
+            L.append(f"{break_even['control']} breaks even (ROSI = 0) when **{pct(be)}** of card-breach "
+                     f"events follow the chain-wide path (POS malware / back-office). The model assumes "
+                     f"{pct(break_even['modelled_chain_wide_share'])}. Above the threshold the control pays "
+                     f"for itself; below it, it doesn't. ROSI ranges from "
+                     f"{break_even['rosi_all_single_store'] * 100:,.0f}% (all single-store) to "
+                     f"{break_even['rosi_all_chain_wide'] * 100:,.0f}% (all chain-wide).")
     L += ["", "## Sensitivity: key judgment inputs halved or doubled", "",
           "Each row changes one analyst-estimate input and holds everything else at base case.", "",
           "| Input | Change | Scenario ALE | Combined ALE | Combined 95th pct | ROSI of its control |",
@@ -700,12 +760,12 @@ def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens,
                  f"{money(r['scenario_ale'])} | {money(r['combined_ale_base'])} → {money(r['combined_ale'])} | "
                  f"{money(r['combined_p95'])} | {r.get('control_rosi', float('nan')) * 100:,.0f}% |")
     L += ["", "## Sensitivity: control effectiveness 50% lower / higher", "",
-          "Effectiveness = the reduction each control's (placeholder) multipliers imply. ×0.5 = half as "
+          "Effectiveness = the reduction each control's multipliers imply. ×0.5 = half as "
           "effective; ×1.5 = 50% more effective, capped at removing 100%.", "",
           "| Control | Effectiveness | Share of scenario ALE removed | Loss avoided / yr | "
           "Annualized cost | ROSI | Note |", "|---|---:|---:|---:|---:|---:|---|"]
     for r in eff_sens:
-        label = {0.5: "50% lower", 1.0: "placeholder", 1.5: "50% higher"}.get(
+        label = {0.5: "50% lower", 1.0: "as modelled", 1.5: "50% higher"}.get(
             r["effectiveness_factor"], f"×{r['effectiveness_factor']:g}")
         note = "hits 100% cap" if r["capped_at_100pct"] else ""
         L.append(f"| {r['control']} | {label} | {pct(r['share_of_scenario_ale_removed'])} | "
@@ -723,7 +783,8 @@ def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens,
     path.write_text("\n".join(L), encoding="utf-8")
 
 
-def print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, cfg, out: Path) -> None:
+def print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, cfg, out: Path,
+                  break_even=None) -> None:
     print(f"\nFAIR Monte Carlo, {cfg['simulation']['iterations']:,} iterations per scenario\n")
     print(f"{'Scenario':42s} {'ALE':>10s} {'Share':>7s} {'Per event':>10s} {'P95':>10s} {'P99':>10s} {'P(loss)':>8s}")
     for r in rows:
@@ -746,6 +807,9 @@ def print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, c
     for r in eff_sens:
         cap = " (capped)" if r["capped_at_100pct"] else ""
         print(f"  {r['control'][:52]:52s} x{r['effectiveness_factor']:<4g} {r['rosi'] * 100:>9,.0f}%{cap}")
+    if break_even and not np.isnan(break_even["break_even_chain_wide_share"]):
+        print(f"\nCard control break-even: {pct(break_even['break_even_chain_wide_share'])} of card breaches "
+              f"chain-wide (modelled: {pct(break_even['modelled_chain_wide_share'])})")
     print(f"\n{len(missing)} inputs still without a citation (see results.md)")
     print(f"Outputs written to {out.resolve()}/")
 

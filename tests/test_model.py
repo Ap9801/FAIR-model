@@ -16,6 +16,7 @@ from fair_model import (  # noqa: E402
     derived_values,
     exceedance_curve,
     load_assumptions,
+    max_effectiveness,
     pert_mean,
     poisson_from_uniform,
     rosi,
@@ -142,8 +143,11 @@ def test_scale_frequency_scales_ale(cfg):
 
 def test_uncited_inputs_flags_placeholders_only(cfg):
     missing = uncited_inputs(cfg)
-    assert "controls.emv_terminals.effect -> loss.card_brand_charges.factors.non_chip_share" in missing
-    assert "controls.mfa_callbacks.effect -> lef" in missing
+    assert "controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised" in missing
+    assert "controls.offline_backups.effect -> loss.total_incident_cost.ransom_share_of_incident_cost" in missing
+    assert "controls.offline_backups.effect -> loss.total_incident_cost.ransom_payment_rate" not in missing  # Sophos
+    assert "controls.emv_terminals.effect -> loss.card_brand_charges.factors.non_chip_share" not in missing  # Visa
+    assert "controls.mfa_callbacks.effect -> lef.mfa_ato_effectiveness" not in missing  # Meyer et al.
     assert "pos_breach.loss.pfi_forensics" not in missing                  # SecurityMetrics
     assert "controls.mfa_callbacks.cost" not in missing                    # Yubico store
     assert "ransomware.loss.total_incident_cost" not in missing
@@ -164,6 +168,7 @@ def test_analyst_estimates_are_labelled(cfg):
                  "pos_breach.loss.card_brand_charges.factors.hybrid_terminal_share",
                  "pos_breach.loss.card_brand_charges.factors.relief_disqualified_probability",
                  "controls.emv_terminals.effect -> loss.card_brand_charges.factors.chain_wide_probability",
+                 "controls.mfa_callbacks.effect -> lef.bec_ato_share",
                  "pos_breach.loss.card_brand_charges.factors.mag_stripe_only_share",
                  "pos_breach.loss.pfi_forensics.probability_rule"):
         assert path in est, path
@@ -315,7 +320,46 @@ def test_effectiveness_scaling_is_monotone_and_capped(cfg):
             .annual_loss.mean() for k in (0.5, 1.0, 1.5)]
     assert ales[0] > ales[1] > ales[2]
     spec = scale_effectiveness(cfg, "mfa_callbacks", 1.5)["controls"]["mfa_callbacks"]["effects"][0]["multiplier"]
-    assert spec["min"] == 0.0  # 1 - 1.5 * (1 - 0.10) < 0 -> floored at 0
+    assert spec["scale"] == 1.5
+    capped = scale_effectiveness(cfg, "mfa_callbacks", 3.0)["controls"]["mfa_callbacks"]["effects"][0]["multiplier"]
+    draws = sample(capped, 10_000, np.random.default_rng(1), {})
+    assert draws.min() >= 0.0  # 3 x 0.9922 x up-to-0.6 > 1 -> capped at removing 100%
+
+
+def test_effectiveness_form_is_one_minus_product():
+    spec = {"dist": "effectiveness", "factors": {
+        "a": {"dist": "constant", "value": 0.9922},
+        "b": {"dist": "constant", "value": 0.45},
+        "c": {"dist": "constant", "value": 0.40, "complement": True}}}
+    draws = sample(spec, 100, np.random.default_rng(0), {})
+    np.testing.assert_allclose(draws, 1 - 0.9922 * 0.45 * 0.60)
+    assert max_effectiveness(spec) == pytest.approx(0.9922 * 0.45 * 0.60)
+
+
+def test_mfa_and_backup_effects_match_spec(cfg):
+    mfa = sample(cfg["controls"]["mfa_callbacks"]["effects"][0]["multiplier"], 50_000, np.random.default_rng(2), {})
+    assert 1 - mfa.max() == pytest.approx(0.9922 * 0.30, abs=0.01)
+    assert 1 - mfa.min() == pytest.approx(0.9922 * 0.60, abs=0.01)
+    bk = sample(cfg["controls"]["offline_backups"]["effects"][0]["multiplier"], 50_000, np.random.default_rng(3), {})
+    assert (1 - bk).mean() == pytest.approx(0.60 * 0.49 * 0.35, abs=0.01)  # PERT means of the factors
+
+
+def test_chain_wide_break_even_gives_zero_rosi(cfg):
+    from run_analysis import chain_wide_break_even
+    from fair_model import annualized_cost
+    be = chain_wide_break_even(cfg)
+    p = be["break_even_chain_wide_share"]
+    assert 0 < p < 1
+
+    def rosi_at(q):
+        c = copy.deepcopy(cfg)
+        c["scenarios"]["pos_breach"]["loss_components"][3]["factors"]["chain_wide_probability"] = \
+            {"dist": "constant", "value": q}
+        b = simulate_scenario(c, "pos_breach").annual_loss.mean()
+        a = simulate_scenario(c, "pos_breach", ["emv_terminals"]).annual_loss.mean()
+        return rosi(b, a, annualized_cost(c["controls"]["emv_terminals"]["cost"]))
+    # ROSI is a step function at finite iterations: negative just below p, non-negative just above
+    assert rosi_at(p - 0.01) < 0 <= rosi_at(p + 0.01)
 
 
 @pytest.mark.parametrize("mutate, message", [
@@ -325,6 +369,9 @@ def test_effectiveness_scaling_is_monotone_and_capped(cfg):
     (lambda c: c["controls"]["emv_terminals"]["effects"][0].update(target="loss.nope"), "does not match"),
     (lambda c: c["controls"]["emv_terminals"]["effects"][0].update(target="tef"), "does not match"),
     (lambda c: c["simulation"].update(iterations=500), "at least 10,000"),
+    (lambda c: c["controls"]["mfa_callbacks"]["effects"][0]["multiplier"]["factors"]["bec_ato_share"]
+     .update(max=1.4), "between 0 and 1"),
+    (lambda c: c["controls"]["mfa_callbacks"]["effects"][0]["multiplier"].update(factors={}), "at least one factor"),
     (lambda c: c["scenarios"]["pos_breach"]["loss_components"][3]["factors"].pop("non_chip_share"),
      "card_brand component needs factors"),
     (lambda c: c["scenarios"]["pos_breach"]["loss_components"][3]["brand_rules"]["visa"].update(volume_share=0.7),

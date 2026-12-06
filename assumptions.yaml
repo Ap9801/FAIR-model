@@ -2,13 +2,16 @@
 #  ASSUMPTIONS FILE: every number the model uses lives here, and only here.
 # =============================================================================
 #
-#  STATUS (November 2026)
+#  STATUS (December 2026)
 #    Sourced:      business facts, ransomware & BEC magnitudes, card-breach fixed
-#                  costs and card-brand rules, control costs (see citations)
+#                  costs and card-brand rules, control costs, and the sourced
+#                  parts of the control effects (MFA 99.22%, Sophos 49% ransom
+#                  payment rate, Visa 76-87% counterfeit-fraud reduction)
 #    Analyst       every entry whose citation starts "Analyst estimate". Listed
 #    estimates:    in outputs/results.md under "Analyst estimates" on every run.
-#    PLACEHOLDER:  control-effectiveness multipliers (unsourced). Listed under
-#                  "Inputs still without a citation".
+#    TO SOURCE:    backups compromised (pending Sophos 2024 check) and ransom
+#                  share of incident cost. Listed under "Inputs still without
+#                  a citation".
 #  SCOPE: in-store only. Fuel sales and pump skimming are excluded.
 #
 #  HOW RANGES WORK
@@ -29,6 +32,13 @@
 #      product     multiply the factors
 #      card_brand  card-brand charges with thresholds and chip rules (see the
 #                  pos_breach scenario; logic in fair_model.card_brand_charges)
+#
+#  CONTROL MULTIPLIERS
+#    Any range above, or `dist: effectiveness` with `factors:`. That form gives
+#      multiplier = 1 - (product of factors)
+#    so each factor (a pert / constant in [0, 1]) carries its own citation.
+#    `complement: true` on a factor uses (1 - factor), e.g. P(backups intact)
+#    = 1 - P(backups compromised).
 #
 #  CITATIONS
 #    Each input has a `citations` list. Each entry has:
@@ -449,7 +459,7 @@ scenarios:
 #   Targets: lef | tef | vulnerability | loss.<component> |
 #            loss.<component>.probability | loss.<component>.factors.<factor>
 #   Annualized cost = upfront / amortization_years + annual.
-#   Effect multipliers are UNSOURCED placeholders (analyst judgment).
+#   `dist: effectiveness` -> multiplier = 1 - product(factors) (see header).
 # -----------------------------------------------------------------------------
 controls:
 
@@ -469,17 +479,52 @@ controls:
           link_type: "(secondary — verify against original)"   # third-party pricing site
           accessed: "November 2026"
     effects:
+      # Magnitude only (backups don't prevent the attack, so no frequency effect).
+      # Cut in incident cost = P(backups intact) x P(victim pays) x ransom share
+      #   ~ 0.60 x 0.49 x 0.35 ~ 10% at the most-likely values.
+      # Conservative: no credit for faster recovery / less downtime, and 0.49
+      # is the payment rate across ALL victims (including those with backups),
+      # so it understates payment by victims without working backups.
       - target: loss.total_incident_cost
-        multiplier: {dist: pert, min: 0.45, most_likely: 0.65, max: 0.85}
+        multiplier:
+          dist: effectiveness
+          factors:
+            backups_compromised:
+              complement: true          # uses 1 - value = P(backups intact)
+              dist: pert
+              min: 0.20
+              most_likely: 0.40
+              max: 0.60
+              unit: "probability attackers compromise the backups too (wide on purpose)"
+              citations:
+                - your_citation: "TO SOURCE — analyst estimate pending verification of Sophos, The State of Ransomware 2024, share of attacks in which backups were compromised"
+                  url: ""
+                  link_type: ""
+                  accessed: ""
+            ransom_payment_rate:
+              dist: constant
+              value: 0.49
+              unit: "share of ransomware victims that paid the ransom"
+              citations:
+                - your_citation: "Sophos, The State of Ransomware 2025, 2025, 49% of organizations whose data was encrypted paid the ransom (URL to add)"
+                  url: ""
+                  link_type: "primary"
+                  accessed: "December 2026"
+            ransom_share_of_incident_cost:
+              dist: pert
+              min: 0.20
+              most_likely: 0.35
+              max: 0.50
+              unit: "ransom paid as a share of the all-in cost of an incident where a ransom is paid"
+              citations:
+                - your_citation: "TO SOURCE — analyst estimate, unsourced. Look at: Coveware quarterly reports (average/median ransom payment) against At-Bay / NetDiligence all-in claim severity"
+                  url: ""
+                  link_type: ""
+                  accessed: ""
         rationale: >
-          Backups shorten recovery and remove most of the reason to pay a
-          ransom, but don't prevent the attack or the forensics, legal and
-          extortion costs (~35% average cut).
-        citations:
-          - your_citation: "PLACEHOLDER — analyst estimate, unsourced. Look at: Sophos, State of Ransomware (recovery cost/time with vs. without backups)"
-            url: ""
-            link_type: ""
-            accessed: ""
+          Working backups remove the reason to pay a ransom. The cut is the
+          ransom a victim would otherwise have paid, counted only when the
+          backups survive the attack.
 
   emv_terminals:
     label: "Square E2EE + tamper inspections"
@@ -522,13 +567,19 @@ controls:
             link_type: "n/a (estimate)"
             accessed: "n/a"
       - target: loss.card_brand_charges.factors.non_chip_share
-        multiplier: {dist: pert, min: 0.60, most_likely: 0.80, max: 0.95}
-        rationale: "Tamper inspections modestly cut overlay / fallback transactions (to 60-95% of today's share)."
+        # effectiveness 0.76-0.87 (midpoint 0.815) -> multiplier 0.13 / 0.185 / 0.24
+        multiplier: {dist: pert, min: 0.13, most_likely: 0.185, max: 0.24}
+        rationale: >
+          PROXY. Visa's figure measures the drop in counterfeit fraud at
+          merchants that switched to chip, not breach probability, and the
+          baseline already has EMV at every register. It is used here for how
+          far the new terminals + tamper inspections cut the remaining non-chip
+          share (to 13-24% of today's).
         citations:
-          - your_citation: "PLACEHOLDER — analyst estimate, unsourced. Look at: processor reports of fallback / keyed share before and after inspections"
+          - your_citation: "Visa, EMV chip data on counterfeit fraud, year and figure to confirm, counterfeit fraud down 76%-87% at chip-enabled merchants (proxy: counterfeit fraud, not breach probability) (URL to add)"
             url: ""
-            link_type: ""
-            accessed: ""
+            link_type: "primary"
+            accessed: "December 2026"
 
   mfa_callbacks:
     label: "Hardware-key MFA + payment-change callback verification"
@@ -551,11 +602,33 @@ controls:
           link_type: "n/a (estimate)"
           accessed: "n/a"
     effects:
+      # Cut in BEC frequency = 0.9922 x bec_ato_share = 30% / 45% / 60%.
+      # Payment-change callbacks get NO credit (they target the non-takeover
+      # share), so this control's ROSI is a floor.
       - target: lef
-        multiplier: {dist: pert, min: 0.10, most_likely: 0.25, max: 0.50}
-        rationale: "MFA blocks mailbox takeover; calling a known number defeats bank-detail change requests"
-        citations:
-          - your_citation: "PLACEHOLDER — analyst estimate, unsourced. Look at: FBI IC3 BEC public service announcements (out-of-band verification); CISA phishing-resistant MFA guidance"
-            url: ""
-            link_type: ""
-            accessed: ""
+        multiplier:
+          dist: effectiveness
+          factors:
+            mfa_ato_effectiveness:
+              dist: constant
+              value: 0.9922
+              unit: "reduction in account-compromise risk with MFA"
+              citations:
+                - your_citation: "Microsoft, Meyer et al., How Effective Is Multifactor Authentication at Deterring Cyberattacks?, 2023, arXiv:2305.00945, MFA reduced account-compromise risk by 99.22%"
+                  url: "https://arxiv.org/abs/2305.00945"
+                  link_type: "primary"
+                  accessed: "December 2026"
+            bec_ato_share:
+              dist: pert
+              min: 0.30
+              most_likely: 0.45
+              max: 0.60
+              unit: "share of our BEC incidents that start with takeover of our own accounts"
+              citations:
+                - your_citation: "Analyst estimate: 30-60% of BEC incidents against the chain start with takeover of our own mailboxes; the rest are spoofed or compromised vendor accounts and outside impersonation"
+                  url: ""
+                  link_type: "n/a (estimate)"
+                  accessed: "n/a"
+        rationale: >
+          MFA stops the takeover-driven share of BEC. Callbacks, which defeat
+          bank-detail change requests from spoofed vendors, are not valued.

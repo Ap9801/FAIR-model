@@ -2,8 +2,8 @@
 
 - Assumptions file: `assumptions.yaml`
 - Iterations: 100,000 simulated years per scenario; seed 20261119
-- Ransomware/BEC magnitudes, card-breach fixed costs and card-brand rules, and control costs are sourced (see citations in the assumptions file). **18 inputs are analyst estimates** (including every event frequency), listed at the end of this file.
-- **3 inputs still have no citation** (placeholders), listed at the end of this file.
+- Ransomware/BEC magnitudes, card-breach fixed costs and card-brand rules, control costs and the main control-effectiveness figures are sourced (see citations in the assumptions file). **19 inputs are analyst estimates** (including every event frequency), listed at the end of this file.
+- **2 inputs still have no citation** (placeholders), listed at the end of this file.
 
 ## Business context (in-store only; fuel excluded)
 
@@ -55,10 +55,10 @@ ROSI = (expected annual loss avoided − annualized cost) ÷ annualized cost. Br
 
 | Control | Scenario | ALE before | ALE after | Loss avoided / yr | 95th pct before → after | Annualized cost | ROSI | Break-even |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | Ransomware on back-office systems | $34,315 | $22,293 | $12,023 | $318,914 → $205,733 | $594 | **1,924%** | 1.7% |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | Ransomware on back-office systems | $34,315 | $30,776 | $3,540 | $318,914 → $286,654 | $594 | **496%** | 1.7% |
 | Square E2EE + tamper inspections | POS card-data breach / skimming | $4,006 | $3,682 | $323 | $36,208 → $34,940 | $748 | **-57%** | 18.7% |
-| Hardware-key MFA + payment-change callback verification | Business email compromise / invoice fraud | $21,939 | $5,872 | $16,067 | $134,026 → $47,783 | $407 | **3,848%** | 1.9% |
-| ALL CONTROLS TOGETHER | COMBINED (all three) | $60,260 | $31,847 | $28,413 | $352,310 → $220,960 | $1,748 | **1,525%** | 2.9% |
+| Hardware-key MFA + payment-change callback verification | Business email compromise / invoice fraud | $21,939 | $12,240 | $9,699 | $134,026 → $97,856 | $407 | **2,283%** | 1.9% |
+| ALL CONTROLS TOGETHER | COMBINED (all three) | $60,260 | $46,698 | $13,562 | $352,310 → $306,543 | $1,748 | **676%** | 2.9% |
 
 ## Card-brand charges (Visa GCAR / Mastercard ADC)
 
@@ -71,7 +71,7 @@ Charges apply only when program thresholds are met. Per-event probabilities are 
 | P(any card-brand charge) per chain-wide event | 8.0% | 7.2% |
 | Cards exposed per event (mean) | 71,611 | 55,249 |
 | P(pfi forensics required) per event | 69.2% | 65.2% |
-| Visa eligible accounts (mean) | 2,674 | 1,633 |
+| Visa eligible accounts (mean) | 2,674 | 382 |
 | P(Visa threshold met) per event | 0.0% | 0.0% |
 | P(Visa actually charged) per event | 0.0% | 0.0% |
 | Mastercard eligible accounts (mean) | 27,640 | 21,327 |
@@ -94,36 +94,40 @@ ROSI of the card-breach control under the open questions that remain after readi
 | (d) PFI always required (Criterion C never met) | $4,577 | $60,831 | 1.6% | $249 | **-67%** |
 | (d) Criterion C met today, lost after switching to Square | $4,006 | $60,260 | 1.6% | $-322 | **-143%** |
 
+### Decision threshold: break-even share of chain-wide card breaches
+
+Square E2EE + tamper inspections breaks even (ROSI = 0) when **44.6%** of card-breach events follow the chain-wide path (POS malware / back-office). The model assumes 20.0%. Above the threshold the control pays for itself; below it, it doesn't. ROSI ranges from -100% (all single-store) to 125% (all chain-wide).
+
 ## Sensitivity: key judgment inputs halved or doubled
 
 Each row changes one analyst-estimate input and holds everything else at base case.
 
 | Input | Change | Scenario ALE | Combined ALE | Combined 95th pct | ROSI of its control |
 |---|---:|---:|---:|---:|---:|
-| Ransomware frequency | ×0.5 | $34,315 → $16,860 | $60,260 → $42,804 | $207,409 | 892% |
-| Ransomware frequency | ×2 | $34,315 → $69,281 | $60,260 → $95,226 | $534,477 | 3,986% |
+| Ransomware frequency | ×0.5 | $34,315 → $16,860 | $60,260 → $42,804 | $207,409 | 191% |
+| Ransomware frequency | ×2 | $34,315 → $69,281 | $60,260 → $95,226 | $534,477 | 1,102% |
 | POS card-data breach frequency | ×0.5 | $4,006 → $2,043 | $60,260 → $58,297 | $347,501 | -75% |
 | POS card-data breach frequency | ×2 | $4,006 → $8,164 | $60,260 → $64,418 | $362,434 | -5% |
-| Business email compromise frequency | ×0.5 | $21,939 → $11,070 | $60,260 → $49,391 | $339,127 | 1,905% |
-| Business email compromise frequency | ×2 | $21,939 → $43,883 | $60,260 → $82,204 | $385,114 | 7,792% |
+| Business email compromise frequency | ×0.5 | $21,939 → $11,070 | $60,260 → $49,391 | $339,127 | 1,126% |
+| Business email compromise frequency | ×2 | $21,939 → $43,883 | $60,260 → $82,204 | $385,114 | 4,720% |
 | POS card-data breach: non-chip share | ×0.5 | $4,006 → $4,006 | $60,260 → $60,260 | $352,310 | -57% |
 | POS card-data breach: non-chip share | ×2 | $4,006 → $4,012 | $60,260 → $60,266 | $352,359 | -56% |
 
 ## Sensitivity: control effectiveness 50% lower / higher
 
-Effectiveness = the reduction each control's (placeholder) multipliers imply. ×0.5 = half as effective; ×1.5 = 50% more effective, capped at removing 100%.
+Effectiveness = the reduction each control's multipliers imply. ×0.5 = half as effective; ×1.5 = 50% more effective, capped at removing 100%.
 
 | Control | Effectiveness | Share of scenario ALE removed | Loss avoided / yr | Annualized cost | ROSI | Note |
 |---|---:|---:|---:|---:|---:|---|
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% lower | 17.5% | $6,011 | $594 | **912%** |  |
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | placeholder | 35.0% | $12,023 | $594 | **1,924%** |  |
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% higher | 52.6% | $18,034 | $594 | **2,936%** |  |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% lower | 5.2% | $1,770 | $594 | **198%** |  |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | as modelled | 10.3% | $3,540 | $594 | **496%** |  |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% higher | 15.5% | $5,310 | $594 | **794%** |  |
 | Square E2EE + tamper inspections | 50% lower | 3.6% | $145 | $748 | **-81%** |  |
-| Square E2EE + tamper inspections | placeholder | 8.1% | $323 | $748 | **-57%** |  |
+| Square E2EE + tamper inspections | as modelled | 8.1% | $323 | $748 | **-57%** |  |
 | Square E2EE + tamper inspections | 50% higher | 11.1% | $446 | $748 | **-40%** | hits 100% cap |
-| Hardware-key MFA + payment-change callback verification | 50% lower | 36.4% | $7,981 | $407 | **1,861%** |  |
-| Hardware-key MFA + payment-change callback verification | placeholder | 73.2% | $16,067 | $407 | **3,848%** |  |
-| Hardware-key MFA + payment-change callback verification | 50% higher | 95.7% | $20,998 | $407 | **5,059%** | hits 100% cap |
+| Hardware-key MFA + payment-change callback verification | 50% lower | 22.6% | $4,949 | $407 | **1,116%** |  |
+| Hardware-key MFA + payment-change callback verification | as modelled | 44.2% | $9,699 | $407 | **2,283%** |  |
+| Hardware-key MFA + payment-change callback verification | 50% higher | 66.6% | $14,604 | $407 | **3,488%** |  |
 
 ## Analyst estimates (judgment, labelled in the assumptions file)
 
@@ -145,12 +149,12 @@ Effectiveness = the reduction each control's (placeholder) multipliers imply. ×
 - `bec.lef`
 - `controls.emv_terminals.effect -> loss.card_brand_charges.factors.chain_wide_probability`
 - `controls.mfa_callbacks.cost`
+- `controls.mfa_callbacks.effect -> lef.bec_ato_share`
 
 ## Inputs still without a citation
 
-- `controls.offline_backups.effect -> loss.total_incident_cost`
-- `controls.emv_terminals.effect -> loss.card_brand_charges.factors.non_chip_share`
-- `controls.mfa_callbacks.effect -> lef`
+- `controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised`
+- `controls.offline_backups.effect -> loss.total_incident_cost.ransom_share_of_incident_cost`
 
 ## Charts
 

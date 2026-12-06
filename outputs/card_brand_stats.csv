@@ -1,3 +1,3 @@
 case,events_simulated,cards_exposed_mean,cards_exposed_p10,cards_exposed_p90,p_any_brand_charge_per_event,p_any_brand_charge_per_year,avg_brand_charge_when_triggered,avg_brand_charge_per_event,p_pfi_forensics_required,p_chain_wide_path,p_any_charge_single_store,p_any_charge_chain_wide,visa_eligible_accounts_mean,p_visa_threshold_met,p_visa_charged,mastercard_eligible_accounts_mean,p_mastercard_threshold_met,p_mastercard_charged
 Today,6166,71610.8845,24696.1116,196697.338,0.0161,0.001,452512.2478,7265.4415,0.6915,0.2009,0.0,0.0799,2673.5973,0.0,0.0,27639.6422,0.1722,0.0161
-With Square E2EE + tamper inspections,6166,55249.3336,24229.9686,77996.506,0.0071,0.0004,451378.9819,3220.9982,0.6524,0.0989,0.0,0.0721,1633.1184,0.0,0.0,21326.593,0.0847,0.0071
+With Square E2EE + tamper inspections,6166,55249.3336,24229.9686,77996.506,0.0071,0.0004,451378.9819,3220.9982,0.6524,0.0989,0.0,0.0721,382.4046,0.0,0.0,21326.593,0.0847,0.0071

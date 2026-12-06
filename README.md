@@ -2,13 +2,13 @@
 
 *A FAIR-model, Monte Carlo estimate of what cyber incidents could cost the business each year, and which security spending pays for itself.*
 
-> **Status of the inputs (November 2026)**
+> **Status of the inputs (December 2026)**
 > - **Scope:** in-store only. Fuel sales and pump skimming are excluded.
 > - **Baseline:** EMV-capable (chip) terminals at every register, as for a typical post-2015 US merchant.
 > - **Mastercard rules verified** against the primary source: *Security Rules and Procedures — Merchant Edition, 4 August 2026*, §10.3–10.8.
-> - **Sourced:** business size, ransomware and email-fraud loss amounts, card-breach forensic and fine costs, card-brand program rules, and all control costs (see [Sources](#12-sources)). Several non-Mastercard links are secondary summaries.
-> - **Analyst estimates (18 inputs, labelled *(analyst estimate)*):** every event frequency, gross margin, and most card-breach inputs: exposure path split, card share, days undetected, unique-card factor, non-chip share, mag-stripe-only share, hybrid-terminal coverage, relief-disqualification probability, PFI probability, brand volume split. Also the terminal control's chain-wide effect and the callback time. `outputs/results.md` lists them on every run.
-> - **Unsourced placeholders (3):** backup effectiveness, MFA effectiveness, and the terminal control's effect on non-chip share.
+> - **Sourced:** business size, ransomware and email-fraud loss amounts, card-breach forensic and fine costs, card-brand program rules, all control costs, and the main control-effectiveness figures: MFA 99.22% (Microsoft / Meyer et al. 2023), ransom payment rate 49% (Sophos 2025), and Visa's 76–87% counterfeit-fraud reduction, used as a *proxy* (see [Sources](#12-sources)). Several non-Mastercard links are secondary summaries.
+> - **Analyst estimates (19 inputs, labelled *(analyst estimate)*):** every event frequency, gross margin, and most card-breach inputs: exposure path split, card share, days undetected, unique-card factor, non-chip share, mag-stripe-only share, hybrid-terminal coverage, relief-disqualification probability, PFI probability, brand volume split. Also the terminal control's chain-wide effect, the callback time, and the share of email fraud that starts with takeover of our own accounts. `outputs/results.md` lists them on every run.
+> - **Still to source (2), both in the backup control:** the chance attackers compromise the backups too (pending a check of the Sophos 2024 figure), and the ransom's share of an incident's all-in cost.
 
 ---
 
@@ -16,21 +16,21 @@
 
 | | Today | With all three controls |
 |---|---:|---:|
-| **Expected cyber loss per year** (average across many years) | **≈ $60,300** | **≈ $31,800** |
-| Chance of at least one incident in a given year | ≈ 35% | ≈ 20% |
-| **A bad year** (1-in-20 / 95th percentile) | ≈ $352,000 | ≈ $221,000 |
-| **A very bad year** (1-in-100 / 99th percentile) | ≈ $696,000 | ≈ $449,000 |
+| **Expected cyber loss per year** (average across many years) | **≈ $60,300** | **≈ $46,700** |
+| Chance of at least one incident in a given year | ≈ 35% | ≈ 27% |
+| **A bad year** (1-in-20 / 95th percentile) | ≈ $352,000 | ≈ $307,000 |
+| **A very bad year** (1-in-100 / 99th percentile) | ≈ $696,000 | ≈ $616,000 |
 | Cost of the three controls per year | | ≈ $1,748 |
 
 For scale, the chain's in-store sales are about **$11.2M a year**. In-store gross profit is about **$4.0M** at a 35% average margin *(analyst estimate)*. The expected loss is about 0.5% of sales, or 1.5% of gross profit. A 1-in-20 bad year would cost about 9% of a year's gross profit, and a 1-in-100 year about 18%.
 
 **Recommendation:**
-- **Buy MFA + payment callbacks and cloud backups.** Each returns many times its cost, and that holds under every assumption tested.
+- **Buy MFA + payment callbacks and cloud backups.** Each returns several times its cost (MFA ≈ 2,300%, backups ≈ 500%), and that holds under every assumption tested. With sourced effectiveness both returns are lower than the earlier placeholders gave, and both are conservative: callbacks are given no credit, and backups get credit only for the ransom they make unnecessary.
 - **The Square terminal upgrade is not justified on card-brand liability alone for a merchant that already has EMV at every register.**
   - Mastercard's US/Canada hybrid-terminal relief (§10.6.4) waives its charges for a merchant with 95%+ chip-capable coverage.
   - Single-store skimming incidents almost never reach Mastercard's 50,000-account threshold (§10.6.3).
   - So the upgrade avoids about $320 a year for $748 (ROSI −57%).
-  - It pays off only if most compromises would be chain-wide (section 6). It could even **increase** losses if moving to Square, a service provider, costs the chain the option of an acquirer-led investigation instead of a PFI (§10.5 Criterion C).
+  - **Decision threshold: the upgrade pays for itself only if at least ≈ 45% of card breaches would be chain-wide** (POS malware / back-office), against the 20% assumed (section 6). It could even **increase** losses if moving to Square, a service provider, costs the chain the option of an acquirer-led investigation instead of a PFI (§10.5 Criterion C).
   - Buy the terminals for other reasons (features, fees, compliance effort) if those justify them, not to avoid card-brand charges.
 
 ---
@@ -72,7 +72,13 @@ The chain runs five stores with EMV-capable terminals at every register, has bac
 
 **Monte Carlo simulation** plays out **100,000 imaginary years**, drawing from every range each time.
 
-**Controls** change specific inputs. For example, MFA cuts how often email fraud succeeds, and the Square terminals make chain-wide compromises less likely. We re-run the same 100,000 years with each control in place.
+**Controls** change specific inputs. We re-run the same 100,000 years with each control in place.
+
+| Control | What it changes | How the effect is built |
+|---|---|---|
+| **MFA + callbacks** | How often email fraud succeeds | Cut = 99.22% (MFA vs. account compromise, Microsoft / Meyer et al. 2023) × share of our email fraud that starts with takeover of our own accounts, 30–60% *(analyst estimate)*. That gives a 30–60% cut, about 44% on average. **Callbacks get no credit**, so this ROSI is a floor. |
+| **Cloud backups** | Cost per ransomware incident (not how often) | Cut = P(backups survive the attack) × 49% (ransom payment rate, Sophos 2025) × ransom share of incident cost. The first and last terms are *still to source*. That gives about a 10% cut on average. No credit for faster recovery. |
+| **Square E2EE + tamper inspections** | (1) Share of breaches that are chain-wide; (2) share of card transactions not chip-read | (1) 0.20 → 0.05–0.15 *(analyst estimate)*. (2) Cut by 76–87% (Visa counterfeit-fraud reduction at chip-enabled merchants), **a proxy** (section 6). |
 
 **Lost sales are valued at gross margin.** Net profit per transaction (−$0.07, NACS) is context only.
 
@@ -96,21 +102,19 @@ The chain runs five stores with EMV-capable terminals at every register, has bac
 
 ### What changed in this revision (before → after)
 
-| | Before (unverified Mastercard reading) | **After (Mastercard SRP 4 Aug 2026, §10.3–10.8)** |
+| | Before (placeholder effectiveness) | **After (sourced effectiveness, December 2026)** |
 |---|---:|---:|
-| **Total expected loss / yr** | $60,900 | **$60,300** |
-| Ransomware: ALE (share of total) | $34,300 (56.4%) | $34,300 (**56.9%**) |
-| Card breach: ALE (share of total) | $4,600 (7.6%) | $4,000 (**6.6%**) |
-| Email fraud: ALE (share of total) | $21,900 (36.0%) | $21,900 (**36.4%**) |
-| Card breach: avg loss per incident | $74,700 | $65,000 |
-| Chance a PFI is required, per card-breach incident | 100% | 69% |
-| Chance of any card-brand charge, per card-breach incident | 1.7% | 1.6% |
-| **ROSI: cloud backups** | 1,924% | **1,924%** |
-| **ROSI: Square E2EE + tamper inspections** | −64% | **−57%** |
-| **ROSI: MFA + callbacks** | 3,848% | **3,848%** |
-| **ROSI: all three together** | 1,522% | **1,525%** |
+| Backups: share of ransomware loss removed | 35.0% | **10.3%** |
+| MFA + callbacks: share of email-fraud loss removed | 73.2% | **44.2%** |
+| Square: non-chip share after the upgrade (most likely) | 80% of today's | **18.5% of today's** |
+| **ROSI: cloud backups** | 1,924% | **496%** |
+| **ROSI: Square E2EE + tamper inspections** | −57% | **−57%** |
+| **ROSI: MFA + callbacks** | 3,848% | **2,283%** |
+| **ROSI: all three together** | 1,525% | **676%** |
+| Expected loss / yr with all three controls | $31,800 | **$46,700** |
+| Inputs still without a citation | 3 | **2** |
 
-Only the card-breach rules changed. The terminal ROSI improves slightly because the terminals now also save some PFI costs: chain-wide incidents they convert to single-store incidents may qualify for an acquirer investigation instead of a PFI.
+Only the control effects changed, so the current-state losses are the same. Backups and MFA are still clearly worth buying, but they avoid much less than the placeholders assumed. The Square ROSI doesn't move: the Visa proxy lowers the non-chip share sharply (Visa-eligible accounts per incident 1,633 → 382), but Visa never triggers at this size, so nothing is saved.
 
 ### Current state
 
@@ -161,10 +165,10 @@ Only the card-breach rules changed. The terminal ROSI improves slightly because 
 
 | Control | Expected loss before → after | Loss avoided / yr | Cost / yr | **ROSI** | Break-even |
 |---|---:|---:|---:|---:|---:|
-| Cloud backups | $34,300 → $22,300 | $12,000 | $594 | **1,924%** | 1.7% |
+| Cloud backups | $34,300 → $30,800 | $3,500 | $594 | **496%** | 1.7% |
 | Square E2EE + tamper inspections | $4,010 → $3,680 | $320 | $748 | **−57%** | 18.7% |
-| MFA + callbacks | $21,900 → $5,900 | $16,100 | $407 | **3,848%** | 1.9% |
-| **All three together** | **$60,300 → $31,800** | **$28,400** | **$1,748** | **1,525%** | **2.9%** |
+| MFA + callbacks | $21,900 → $12,200 | $9,700 | $407 | **2,283%** | 1.9% |
+| **All three together** | **$60,300 → $46,700** | **$13,600** | **$1,748** | **676%** | **2.9%** |
 
 ![How each control shifts the curve](outputs/lec_controls.png)
 
@@ -192,7 +196,26 @@ The questions that remain open are shown below. Each row changes one thing.
 - **(b) Single-store or chain-wide:** whether any store POS or back-office PC ever handles unencrypted card data. The acquirer-confirmed PCI SAQ type or a card-data-flow diagram answers it. If card data never reaches a store computer, chain-wide compromise is close to impossible and the terminals avoid almost nothing.
 - **(d) §10.5 Criterion C (system not shared or run by a service provider):** whether the acquirer would treat the current POS setup, and a Square-based one, as shared or service-provider-run. Ask the acquirer directly. **Square is a service provider, so switching to it could remove the acquirer-investigation option and make every incident need a full PFI.** In that case the terminals add about $320 a year in expected losses on top of their cost.
 
-**Only one plausible case justifies the terminals on card-brand liability:** most compromises would hit every store at once, and the PCI scoping above would show that. The other two controls are not fragile. Even at half the assumed effectiveness, backups avoid about 10× their cost and MFA about 20× (section 7).
+### Decision threshold: break-even share of chain-wide card breaches
+
+**The Square upgrade breaks even (ROSI = 0) when ≈ 45% of card breaches are chain-wide** (44.6% in the model run, accurate to about ±1 point given simulation noise). The model assumes 20%.
+
+- **Above ≈ 45%:** the upgrade pays for itself on card-brand liability alone. ROSI rises to +125% if every breach is chain-wide.
+- **Below ≈ 45%:** it doesn't. ROSI falls to −100% if every breach is single-store.
+- The threshold assumes everything else is as modelled, including the PFI rule. If switching to Square loses the §10.5 acquirer-investigation option (case d above), the threshold is higher.
+- The PCI scoping question in (b) is what tells you which side of the threshold the chain is on.
+
+`run_analysis.py` recomputes the threshold on every run by bisection on the chain-wide share, with and without the control (`outputs/break_even_chain_wide.csv`).
+
+### The Visa figure is a proxy
+
+The 76–87% range used for the terminal control's effect on non-chip share comes from Visa's data on **counterfeit-fraud reduction at chip-enabled merchants**. It measures fraud losses after chip adoption, **not breach probability**. The baseline already has EMV at every register, so here it stands in for how far the new terminals and tamper inspections cut the remaining non-chip transactions.
+
+The control's protective mechanism is **encryption at the reader**, per PCI SSC guidance on point-to-point encryption: card data is encrypted inside the terminal, so POS malware or a compromised back-office PC captures nothing usable. Square is not PCI-validated P2PE (forum source), so no PCI-scope reduction is claimed.
+
+The proxy doesn't affect the decision. Non-chip share feeds only Visa's threshold, which is never reached at this size.
+
+**Only one plausible case justifies the terminals on card-brand liability:** most compromises would hit every store at once (≈ 45% or more), and the PCI scoping above would show that. The other two controls are not fragile. Even at half the sourced effectiveness, backups avoid about 3× their cost and MFA about 12× (section 7).
 
 ---
 
@@ -202,12 +225,12 @@ The questions that remain open are shown below. Each row changes one thing.
 
 | Input *(analyst estimates)* | Change | That scenario's ALE | Combined ALE | Combined 1-in-20 yr | ROSI of its control |
 |---|---:|---:|---:|---:|---:|
-| Ransomware frequency | ×½ | $34,300 → $16,900 | $60,300 → $42,800 | $207,000 | 892% |
-| Ransomware frequency | ×2 | $34,300 → $69,300 | $60,300 → $95,200 | $534,000 | 3,986% |
+| Ransomware frequency | ×½ | $34,300 → $16,900 | $60,300 → $42,800 | $207,000 | 191% |
+| Ransomware frequency | ×2 | $34,300 → $69,300 | $60,300 → $95,200 | $534,000 | 1,102% |
 | Card-breach frequency | ×½ | $4,000 → $2,000 | $60,300 → $58,300 | $348,000 | −75% |
 | Card-breach frequency | ×2 | $4,000 → $8,200 | $60,300 → $64,400 | $362,000 | −5% |
-| Email-fraud frequency | ×½ | $21,900 → $11,100 | $60,300 → $49,400 | $339,000 | 1,905% |
-| Email-fraud frequency | ×2 | $21,900 → $43,900 | $60,300 → $82,200 | $385,000 | 7,792% |
+| Email-fraud frequency | ×½ | $21,900 → $11,100 | $60,300 → $49,400 | $339,000 | 1,126% |
+| Email-fraud frequency | ×2 | $21,900 → $43,900 | $60,300 → $82,200 | $385,000 | 4,720% |
 | Non-chip share of card transactions | ×½ / ×2 | ≈ $4,000 (no change) | ≈ $60,300 | $352,000 | −57% / −56% |
 
 ![Key-input sensitivity](outputs/sensitivity_key_inputs.png)
@@ -216,13 +239,15 @@ The questions that remain open are shown below. Each row changes one thing.
 - **Even doubling the card-breach frequency leaves the terminal ROSI slightly negative** (−5%).
 - **Non-chip share doesn't matter**, because it affects only Visa, which never triggers.
 
-### Control effectiveness (placeholders), 50% lower or higher
+### Control effectiveness, 50% lower or higher
 
 | Control | Effectiveness | Share of its scenario's loss removed | Loss avoided / yr | **ROSI** |
 |---|---|---:|---:|---:|
-| Cloud backups | 50% lower / placeholder / 50% higher | 17.5% / 35.0% / 52.6% | $6,000 / $12,000 / $18,000 | **912% / 1,924% / 2,936%** |
-| Square E2EE + tamper inspections | 50% lower / placeholder / 50% higher (capped) | 3.6% / 8.1% / 11.1% | $150 / $320 / $450 | **−81% / −57% / −40%** |
-| MFA + callbacks | 50% lower / placeholder / 50% higher (capped) | 36.4% / 73.2% / 95.7% | $8,000 / $16,100 / $21,000 | **1,861% / 3,848% / 5,059%** |
+| Cloud backups | 50% lower / as modelled / 50% higher | 5.2% / 10.3% / 15.5% | $1,800 / $3,500 / $5,300 | **198% / 496% / 794%** |
+| Square E2EE + tamper inspections | 50% lower / as modelled / 50% higher (capped) | 3.6% / 8.1% / 11.1% | $150 / $320 / $450 | **−81% / −57% / −40%** |
+| MFA + callbacks | 50% lower / as modelled / 50% higher | 22.6% / 44.2% / 66.6% | $4,900 / $9,700 / $14,600 | **1,116% / 2,283% / 3,488%** |
+
+Backups is the most sensitive of the two good controls, because two of its three inputs are still to source. Even half as effective, it returns about 3× its cost.
 
 ---
 
@@ -234,7 +259,12 @@ The questions that remain open are shown below. Each row changes one thing.
 4. **Converted chain-wide incidents still cost money.** The model treats E2EE as turning chain-wide compromises into single-store ones, not preventing them. If E2EE prevents POS-malware incidents outright, the terminal ROSI would improve. That would be a frequency effect *(not modelled)*.
 5. **Fixed costs (fines, legal, PFI cost when required) are the same on both paths.** A chain-wide investigation would likely cost more.
 6. **Visa rules are from 2017 / 2015 secondary sources**, and GCAR's acquirer cap is not modelled. Visa never triggers at this size, so this doesn't affect the results.
-7. **Other checks (unchanged):**
+7. **Control effectiveness, open items:**
+   - **Backups compromised:** a flagged estimate (20–60%) until the Sophos 2024 figure is verified.
+   - **Ransom share of incident cost:** 20–50%, still to source. The 49% payment rate is measured across all victims, including those with working backups, so it understates how often victims without backups pay. The backup cut is conservative.
+   - **MFA:** the 99.22% figure comes from Microsoft's account data, mostly not hardware keys. Callbacks get no credit even though they target the 40–70% of email fraud that isn't account takeover. Both make the MFA ROSI a floor.
+   - **Visa 76–87%** is a counterfeit-fraud proxy, not breach probability (section 6). Year and URL still to add for the Visa and Sophos citations.
+8. **Other checks (unchanged):**
    - The Square "not P2PE-validated" source is a forum post; confirm on the PCI SSC list.
    - Confirm terminal compatibility with lottery, EBT/SNAP, age-restricted sales, the pricebook and any fuel controller.
    - Backblaze: confirm full-system restore and that backups can't be deleted with stolen admin credentials.
@@ -244,7 +274,18 @@ The questions that remain open are shown below. Each row changes one thing.
 
 ## 9. What changed in the model logic
 
-### This revision (Mastercard SRP, 4 August 2026)
+### This revision (sourced control effectiveness, December 2026)
+
+| Change | Source |
+|---|---|
+| New `dist: effectiveness` multiplier: multiplier = 1 − (product of factors), each factor with its own citation; `complement: true` uses 1 − factor. | — |
+| MFA: 0.9922 × `bec_ato_share` (30% / 45% / 60%, *analyst estimate*) on email-fraud frequency; callbacks not valued. | Meyer et al. 2023, arXiv:2305.00945 |
+| Backups: P(backups intact) × 0.49 × ransom share of incident cost, on ransomware magnitude only. Two factors still to source. | Sophos 2025 (49%) |
+| Square non-chip share multiplier 0.13 / 0.185 / 0.24 (effectiveness 76–87%), labelled a proxy. | Visa EMV counterfeit-fraud data |
+| Break-even chain-wide share computed by bisection and reported as the decision threshold (`break_even_chain_wide.csv`). | — |
+| 5 new tests (48 total). | — |
+
+### Mastercard SRP revision (4 August 2026 manual, November 2026)
 
 | Change | Source |
 |---|---|
@@ -278,7 +319,7 @@ The questions that remain open are shown below. Each row changes one thing.
 9. **IC3 data is self-reported.**
 10. **Claims data reflect insured businesses.**
 11. **Not modelled:** Mastercard repeat-compromise penalties, GCAR acquirer caps, path-specific fixed costs, terminal inspection labour, and insurance recoveries.
-12. **Control effectiveness is partly unsourced** (section 7).
+12. **Control effectiveness is mostly sourced but partly proxied or estimated:** two backup inputs are still to source, the ATO share is an analyst estimate, and the Visa figure is a proxy (sections 6–8).
 13. **Scenarios are treated as independent.**
 14. **One-year view** in today's dollars. The ± figures in `outputs/results.md` measure simulation noise only.
 
@@ -300,13 +341,22 @@ The questions that remain open are shown below. Each row changes one thing.
    - `factors.mag_stripe_only_share`, `factors.hybrid_terminal_share` and `factors.relief_disqualified_probability`.
    - `brand_rules.mastercard`: `min_accounts`, `exclude_share`, `relief_basis`, `chip_halve_at` / `chip_waive_at`, `relief_disqualifier`.
    - `pfi_forensics.probability_rule`: when the acquirer-investigation option applies (`when`) and how often a PFI is still required (`probability`). Set `probability` to `{dist: constant, value: 1.0}` if the acquirer confirms Criterion C isn't met.
-3. **Re-run** (about 1 minute): `python run_analysis.py`. The fragility table regenerates automatically. Sections 1 and 5–7 of this README are a hand-copied snapshot, so update them from `outputs/results.md`.
+3. **Control effects** live under `controls.<name>.effects`. A multiplier is either a plain range or `dist: effectiveness` with `factors:` (multiplier = 1 − product of factors). To drop in the verified Sophos 2024 figure, edit `offline_backups → factors.backups_compromised` and replace its `TO SOURCE` citation.
+4. **Re-run** (a few seconds): `python run_analysis.py`. The fragility table regenerates automatically. Sections 1 and 5–7 of this README are a hand-copied snapshot, so update them from `outputs/results.md`.
 
 ---
 
 ## 12. Sources
 
-All accessed November 2026. *(secondary — verify against original)* marks third-party summaries.
+Accessed November 2026 unless noted. *(secondary — verify against original)* marks third-party summaries.
+
+**Control effectiveness (December 2026)**
+- Microsoft, Meyer et al., *How Effective Is Multifactor Authentication at Deterring Cyberattacks?*, 2023, arXiv:2305.00945: MFA reduced account-compromise risk by 99.22%. <https://arxiv.org/abs/2305.00945>
+- Sophos, *The State of Ransomware 2025*: 49% of organisations whose data was encrypted paid the ransom. *(URL to add)*
+- Sophos, *The State of Ransomware 2024*: share of attacks in which backups were compromised. **To verify; the model uses a 20–60% placeholder.**
+- Visa, EMV chip data: counterfeit fraud down 76–87% at chip-enabled merchants. **Proxy: counterfeit fraud, not breach probability.** *(year and URL to add)*
+- PCI Security Standards Council, point-to-point encryption (P2PE) guidance: encryption at the reader as the protective mechanism for the terminal control. *(document and URL to add)*
+- *Analyst estimates / still to source:* share of email fraud from takeover of our own accounts (30–60%); ransom share of incident cost (20–50%).
 
 **Card-brand rules**
 - **Mastercard, Security Rules and Procedures — Merchant Edition, 4 August 2026, §10.3–10.8** (§10.5 Alternative Acquirer Investigation; §10.6.1 PCI-violation assessments; §10.6.3 OR threshold; §10.6.4 account counting and US/Canada hybrid-terminal relief; §10.8 appeal fee). <https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/SPME-Manual.pdf> **(primary source; verified: read by the user, November 2026)**
@@ -353,7 +403,7 @@ All accessed November 2026. *(secondary — verify against original)* marks thir
 
 **Setup:** `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
 
-**Run:** `python run_analysis.py` (add `--iterations 250000` for more precision, or `--assumptions alt.yaml --out outputs_alt` for a what-if). **Test:** `python -m pytest -q` (43 tests).
+**Run:** `python run_analysis.py` (add `--iterations 250000` for more precision, or `--assumptions alt.yaml --out outputs_alt` for a what-if). **Test:** `python -m pytest -q` (48 tests).
 
 | File | Purpose |
 |---|---|
@@ -363,6 +413,7 @@ All accessed November 2026. *(secondary — verify against original)* marks thir
 | `outputs/results.md` | Full auto-generated results |
 | `outputs/card_brand_stats.csv` | Path mix, cards exposed, PFI and card-brand trigger probabilities, today and with the terminal control |
 | `outputs/fragility_terminal.csv` | Terminal ROSI under the remaining open questions |
+| `outputs/break_even_chain_wide.csv` | Decision threshold: chain-wide share at which the terminal ROSI = 0 |
 | `outputs/control_roi.csv`, `scenario_summary.csv`, `loss_breakdown.csv` | Headline tables |
 | `outputs/sensitivity_key_inputs.csv`, `sensitivity_effectiveness.csv` | Sensitivity tables |
 | `outputs/*.png` | Charts |

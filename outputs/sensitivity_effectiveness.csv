@@ -1,10 +1,10 @@
 control,effectiveness_factor,loss_avoided_per_year,share_of_scenario_ale_removed,annualized_cost,rosi,capped_at_100pct
-Cloud / offline backups + tested restore (Backblaze Business Backup),0.5,6011.423,0.1752,594.0,9.1202,False
-Cloud / offline backups + tested restore (Backblaze Business Backup),1.0,12022.8461,0.3504,594.0,19.2405,False
-Cloud / offline backups + tested restore (Backblaze Business Backup),1.5,18034.2691,0.5255,594.0,29.3607,False
+Cloud / offline backups + tested restore (Backblaze Business Backup),0.5,1769.8503,0.0516,594.0,1.9795,False
+Cloud / offline backups + tested restore (Backblaze Business Backup),1.0,3539.7006,0.1032,594.0,4.9591,False
+Cloud / offline backups + tested restore (Backblaze Business Backup),1.5,5309.5509,0.1547,594.0,7.9386,False
 Square E2EE + tamper inspections,0.5,145.1051,0.0362,747.5,-0.8059,False
 Square E2EE + tamper inspections,1.0,323.1175,0.0807,747.5,-0.5677,False
 Square E2EE + tamper inspections,1.5,446.3193,0.1114,747.5,-0.4029,True
-Hardware-key MFA + payment-change callback verification,0.5,7981.1567,0.3638,407.0,18.6097,False
-Hardware-key MFA + payment-change callback verification,1.0,16067.1485,0.7324,407.0,38.477,False
-Hardware-key MFA + payment-change callback verification,1.5,20997.8601,0.9571,407.0,50.5918,True
+Hardware-key MFA + payment-change callback verification,0.5,4949.4385,0.2256,407.0,11.1608,False
+Hardware-key MFA + payment-change callback verification,1.0,9698.838,0.4421,407.0,22.8301,False
+Hardware-key MFA + payment-change callback verification,1.5,14604.494,0.6657,407.0,34.8833,False
