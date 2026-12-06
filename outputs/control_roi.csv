@@ -1,5 +1,5 @@
 control,scenario,cost_status,upfront,amortization_years,annual,annualized_cost,ale_before,ale_after,risk_reduction_per_year,p95_before,p95_after,p99_before,p99_after,net_benefit_per_year,rosi,break_even_reduction
-Cloud / offline backups + tested restore (Backblaze Business Backup),Ransomware on back-office systems,provided,0,1,594,594.0,34315.3769,30775.6763,3539.7006,318913.9493,286653.5107,663200.8776,594049.5586,2945.7006,4.9591,0.0173
+Cloud / offline backups + tested restore (Backblaze Business Backup),Ransomware on back-office systems,provided,0,1,594,594.0,34315.3769,30276.9187,4038.4582,318913.9493,280733.4325,663200.8776,583856.4597,3444.4582,5.7988,0.0173
 Square E2EE + tamper inspections,POS card-data breach / skimming,provided,2990,4,0,747.5,4005.5741,3682.4566,323.1175,36207.5709,34940.2852,81530.3046,80035.8416,-424.3825,-0.5677,0.1866
 Hardware-key MFA + payment-change callback verification,Business email compromise / invoice fraud,provided,348,4,320,407.0,21938.893,12240.0549,9698.838,134026.2778,97856.1017,214202.7299,174226.7196,9291.838,22.8301,0.0186
-ALL CONTROLS TOGETHER,COMBINED (all three),provided,nan,nan,nan,1748.5,60259.844,46698.1878,13561.6562,352309.6638,306543.2937,696287.5712,616356.4091,11813.1562,6.7562,0.029
+ALL CONTROLS TOGETHER,COMBINED (all three),provided,nan,nan,nan,1748.5,60259.844,46199.4302,14060.4137,352309.6638,301714.0653,696287.5712,606161.3884,12311.9137,7.0414,0.029

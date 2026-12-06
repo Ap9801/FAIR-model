@@ -1,7 +1,7 @@
 control,effectiveness_factor,loss_avoided_per_year,share_of_scenario_ale_removed,annualized_cost,rosi,capped_at_100pct
-Cloud / offline backups + tested restore (Backblaze Business Backup),0.5,1769.8503,0.0516,594.0,1.9795,False
-Cloud / offline backups + tested restore (Backblaze Business Backup),1.0,3539.7006,0.1032,594.0,4.9591,False
-Cloud / offline backups + tested restore (Backblaze Business Backup),1.5,5309.5509,0.1547,594.0,7.9386,False
+Cloud / offline backups + tested restore (Backblaze Business Backup),0.5,2019.2291,0.0588,594.0,2.3994,False
+Cloud / offline backups + tested restore (Backblaze Business Backup),1.0,4038.4582,0.1177,594.0,5.7988,False
+Cloud / offline backups + tested restore (Backblaze Business Backup),1.5,6057.6873,0.1765,594.0,9.1981,False
 Square E2EE + tamper inspections,0.5,145.1051,0.0362,747.5,-0.8059,False
 Square E2EE + tamper inspections,1.0,323.1175,0.0807,747.5,-0.5677,False
 Square E2EE + tamper inspections,1.5,446.3193,0.1114,747.5,-0.4029,True

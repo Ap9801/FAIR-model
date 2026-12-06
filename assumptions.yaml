@@ -9,9 +9,8 @@
 #                  payment rate, Visa 76-87% counterfeit-fraud reduction)
 #    Analyst       every entry whose citation starts "Analyst estimate". Listed
 #    estimates:    in outputs/results.md under "Analyst estimates" on every run.
-#    TO SOURCE:    backups compromised (pending Sophos 2024 check) and ransom
-#                  share of incident cost. Listed under "Inputs still without
-#                  a citation".
+#    TO SOURCE:    none at present. Any entry starting "PLACEHOLDER" or
+#                  "TO SOURCE" is listed under "Inputs still without a citation".
 #  SCOPE: in-store only. Fuel sales and pump skimming are excluded.
 #
 #  HOW RANGES WORK
@@ -268,7 +267,7 @@ scenarios:
             value: 0.20
             unit: "probability an event follows the chain-wide path (POS malware / back-office); otherwise single-store skimmer/overlay (0.80)"
             citations:
-              - your_citation: "Analyst estimate: 80% single-store (skimmer/overlay) / 20% chain-wide (POS malware / back-office) split of card-breach events"
+              - your_citation: "Analyst estimate: 80% single-store (skimmer/overlay) / 20% chain-wide (POS malware / back-office) split of card-breach events for the status quo, a legacy c-store POS where store systems can see unencrypted card data. Scenario 'current POS already encrypts at the reader' sets this to 0 (reported in results.md)"
                 url: ""
                 link_type: "n/a (estimate)"
                 accessed: "n/a"
@@ -492,35 +491,39 @@ controls:
             backups_compromised:
               complement: true          # uses 1 - value = P(backups intact)
               dist: pert
-              min: 0.20
-              most_likely: 0.40
-              max: 0.60
-              unit: "probability attackers compromise the backups too (wide on purpose)"
+              min: 0.25                 # analyst estimate: offline / immutable backups
+              most_likely: 0.40         # midpoint of the range
+              max: 0.54                 # 0.94 attempted x 0.57 success (Sophos 2024)
+              unit: "probability attackers compromise the backups too"
               citations:
-                - your_citation: "TO SOURCE — analyst estimate pending verification of Sophos, The State of Ransomware 2024, share of attacks in which backups were compromised"
+                - your_citation: "Sophos, The Impact of Compromised Backups on Ransomware Outcomes, March 2024, attackers tried to compromise backups in 94% of attacks and 57% of attempts succeeded (0.94 x 0.57 = 0.54, the upper bound); retail attempt rate 92%"
+                  url: "https://www.sophos.com/en-us/blog/the-impact-of-compromised-backups-on-ransomware-outcomes"
+                  link_type: "primary"
+                  accessed: "December 2026"
+                - your_citation: "Analyst estimate: lower bound 0.25 reflects offline / immutable backups being harder to compromise than the survey average; most likely 0.40 is the midpoint"
                   url: ""
-                  link_type: ""
-                  accessed: ""
+                  link_type: "n/a (estimate)"
+                  accessed: "n/a"
             ransom_payment_rate:
               dist: constant
               value: 0.49
               unit: "share of ransomware victims that paid the ransom"
               citations:
-                - your_citation: "Sophos, The State of Ransomware 2025, 2025, 49% of organizations whose data was encrypted paid the ransom (URL to add)"
-                  url: ""
+                - your_citation: "Sophos, The State of Ransomware 2025, June 2025, 49% of organizations whose data was encrypted paid the ransom"
+                  url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-2025"
                   link_type: "primary"
                   accessed: "December 2026"
             ransom_share_of_incident_cost:
               dist: pert
-              min: 0.20
-              most_likely: 0.35
+              min: 0.30
+              most_likely: 0.40         # $1M / ($1M + $1.53M) = 0.395
               max: 0.50
               unit: "ransom paid as a share of the all-in cost of an incident where a ransom is paid"
               citations:
-                - your_citation: "TO SOURCE — analyst estimate, unsourced. Look at: Coveware quarterly reports (average/median ransom payment) against At-Bay / NetDiligence all-in claim severity"
-                  url: ""
-                  link_type: ""
-                  accessed: ""
+                - your_citation: "Sophos, The State of Ransomware 2025, June 2025, median ransom payment $1M; mean recovery cost excluding ransom $1.53M; center 0.40 = 1.00 / (1.00 + 1.53). Mixes a median and a mean, as Sophos publishes them"
+                  url: "https://www.sophos.com/en-us/press/press-releases/2025/06/nearly-half-companies-opt-pay-ransom-sophos-report-finds"
+                  link_type: "primary"
+                  accessed: "December 2026"
         rationale: >
           Working backups remove the reason to pay a ransom. The cut is the
           ransom a victim would otherwise have paid, counted only when the
@@ -562,10 +565,22 @@ controls:
         multiplier: {dist: pert, min: 0.25, most_likely: 0.50, max: 0.75}
         rationale: "Chain-wide path probability falls from 0.20 to 0.05 / 0.10 / 0.15; those events become single-store events."
         citations:
-          - your_citation: "Analyst estimate: E2EE reduces chain-wide compromise probability to 0.05 / 0.10 / 0.15"
+          - your_citation: "Analyst estimate: E2EE reduces chain-wide compromise probability to 0.05 / 0.10 / 0.15. Square is not a PCI-listed validated P2PE solution (its reader is listed only under PCI PTS), so this cannot rest on P2PE validation"
             url: ""
             link_type: "n/a (estimate)"
             accessed: "n/a"
+          - your_citation: "PCI SSC, Point-to-Point Encryption (P2PE) program page, accessed 2026, P2PE protects account data from the payment device to the provider's decryption environment"
+            url: "https://www.pcisecuritystandards.org/standards/point-to-point-encryption-p2pe/"
+            link_type: "primary"
+            accessed: "December 2026"
+          - your_citation: "PCI SSC, FAQ 1158, February 2024, a PCI-listed P2PE solution can significantly reduce the PCI DSS requirements that apply, but does not remove PCI DSS from the merchant environment"
+            url: "https://www.pcisecuritystandards.org/faqs/1158/"
+            link_type: "primary"
+            accessed: "December 2026"
+          - your_citation: "PCI SSC, FAQ 1162, April 2020, non-listed encryption can reduce validation effort, but merchants should consult their acquirer or the payment brands; PCI SSC recommends PCI-listed P2PE"
+            url: "https://pcisecuritystandards.org/faq/articles/Frequently_Asked_Question/Can-merchants-use-encryption-solutions-not-listed-on-the-PCI-Council-s-website-to-reduce-their-PCI-DSS-validation-effort"
+            link_type: "primary"
+            accessed: "December 2026"
       - target: loss.card_brand_charges.factors.non_chip_share
         # effectiveness 0.76-0.87 (midpoint 0.815) -> multiplier 0.13 / 0.185 / 0.24
         multiplier: {dist: pert, min: 0.13, most_likely: 0.185, max: 0.24}
@@ -576,8 +591,12 @@ controls:
           far the new terminals + tamper inspections cut the remaining non-chip
           share (to 13-24% of today's).
         citations:
-          - your_citation: "Visa, EMV chip data on counterfeit fraud, year and figure to confirm, counterfeit fraud down 76%-87% at chip-enabled merchants (proxy: counterfeit fraud, not breach probability) (URL to add)"
-            url: ""
+          - your_citation: "Visa, Chip technology helps reduce counterfeit fraud by 76 percent (blog), May 2019, 76% drop in card-present counterfeit fraud at merchants that accept chip (proxy: counterfeit fraud, not breach probability)"
+            url: "https://usa.visa.com/visa-everywhere/blog/bdp/2019/05/28/chip-technology-helps-1559068467332.html"
+            link_type: "primary"
+            accessed: "December 2026"
+          - your_citation: "Visa, Visa EMV chip cards help reduce counterfeit fraud by 87 percent (blog), September 2019, 87% drop in counterfeit fraud since September 2015 at merchants that completed the chip upgrade (proxy)"
+            url: "https://usa.visa.com/visa-everywhere/blog/bdp/2019/09/03/visa-emv-chip-1567530138363.html"
             link_type: "primary"
             accessed: "December 2026"
 

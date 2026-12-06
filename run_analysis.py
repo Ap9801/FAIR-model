@@ -249,10 +249,13 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
     # ---- Fragility of the card-breach control's case ------------------------------------
     fragility = terminal_fragility(cfg, combined, base)
     break_even = chain_wide_break_even(cfg)
+    crit_c = criterion_c_comparison(cfg)
     if fragility:
         write_csv(out / "fragility_terminal.csv", fragility)
     if break_even:
         write_csv(out / "break_even_chain_wide.csv", [break_even])
+    if crit_c:
+        write_csv(out / "criterion_c_comparison.csv", crit_c)
 
     # ---- Charts & report ----------------------------------------------------------------
     plot_lec_baseline(base, combined, out / "lec_baseline.png")
@@ -262,7 +265,7 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
     missing = uncited_inputs(cfg)
     estimates = analyst_estimates(cfg)
     write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens, cb_rows,
-                 missing, estimates, out / "results.md", fragility, break_even)
+                 missing, estimates, out / "results.md", fragility, break_even, crit_c)
     print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, cfg, out, break_even)
 
 
@@ -277,16 +280,37 @@ def _card_control(cfg):
     return (s, i, ctls[0]) if ctls else None
 
 
-def chain_wide_break_even(cfg, tol: float = 0.0005) -> dict | None:
+def _set_chain(s, i, p):
+    """Mutator: fix the card_brand component's chain_wide_probability at p."""
+    def f(x):
+        x["scenarios"][s]["loss_components"][i]["factors"]["chain_wide_probability"] = \
+            {"dist": "constant", "value": p}
+    return f
+
+
+def _set_pfi(s, p):
+    """Mutator: fix the probability in every probability_rule of scenario s at p."""
+    def f(x):
+        for comp in x["scenarios"][s]["loss_components"]:
+            if comp.get("probability_rule"):
+                comp["probability_rule"]["probability"] = {"dist": "constant", "value": p}
+    return f
+
+
+def chain_wide_break_even(cfg, mutate=None, tol: float = 0.0005) -> dict | None:
     """Share of card-breach events on the chain-wide path at which the card control's ROSI = 0.
 
     Bisection on the baseline chain_wide_probability (applied with and without the
-    control). Every run shares random numbers, so ROSI is a smooth function of p.
+    control), after applying `mutate` to a copy of cfg. Every run shares random
+    numbers, so ROSI is a near-smooth function of p.
     """
     found = _card_control(cfg)
     if not found:
         return None
     s, i, c = found
+    if mutate:
+        cfg = copy.deepcopy(cfg)
+        mutate(cfg)
     cost = annualized_cost(cfg["controls"][c]["cost"])
     modelled = point_value(cfg["scenarios"][s]["loss_components"][i]["factors"]["chain_wide_probability"])
 
@@ -312,6 +336,56 @@ def chain_wide_break_even(cfg, tol: float = 0.0005) -> dict | None:
             hi = mid
     out["break_even_chain_wide_share"] = (lo + hi) / 2
     return out
+
+
+def criterion_c_comparison(cfg) -> list[dict]:
+    """Card control ROSI and break-even under both Mastercard §10.5 Criterion C outcomes.
+
+    Each outcome applies to the runs with and without the control. Two exposure
+    scenarios: the status-quo chain-wide share, and 0 ("current POS already
+    encrypts at the reader").
+    """
+    found = _card_control(cfg)
+    if not found:
+        return []
+    s, i, c = found
+    rule = next((comp["probability_rule"] for comp in cfg["scenarios"][s]["loss_components"]
+                 if comp.get("probability_rule")), None)
+    if rule is None:
+        return []
+    pr = rule["probability"]
+    band = (f"{pr['min']:.0%}–{pr['max']:.0%}" if pr.get("dist") == "pert"
+            else f"{point_value(pr):.0%}")
+    cost = annualized_cost(cfg["controls"][c]["cost"])
+    status_quo = point_value(cfg["scenarios"][s]["loss_components"][i]["factors"]["chain_wide_probability"])
+
+    def rosi_under(*mutators):
+        x = copy.deepcopy(cfg)
+        for m in mutators:
+            m(x)
+        b, a = simulate_scenario(x, s).annual_loss.mean(), simulate_scenario(x, s, [c]).annual_loss.mean()
+        return rosi(b, a, cost), b - a
+
+    outcomes = [
+        (f"As modelled: PFI required {band} of the time when eligible", None),
+        ("Criterion C met: acquirer-led investigation when eligible (no PFI)", _set_pfi(s, 0.0)),
+        ("Criterion C not met: full PFI every time", _set_pfi(s, 1.0)),
+    ]
+    rows = []
+    for label, m in outcomes:
+        ms = [m] if m else []
+        r_sq, av_sq = rosi_under(*ms)
+        r_enc, av_enc = rosi_under(*ms, _set_chain(s, i, 0.0))
+        be = chain_wide_break_even(cfg, m)
+        rows.append({
+            "criterion_c_outcome": label, "control": cfg["controls"][c]["label"],
+            "status_quo_chain_wide_share": status_quo,
+            "rosi_status_quo": r_sq, "loss_avoided_status_quo": av_sq,
+            "rosi_pos_already_encrypts": r_enc, "loss_avoided_pos_already_encrypts": av_enc,
+            "break_even_chain_wide_share": be["break_even_chain_wide_share"],
+            "annualized_cost": cost,
+        })
+    return rows
 
 
 def terminal_fragility(cfg, combined, base) -> list[dict]:
@@ -630,7 +704,8 @@ def _cross_checks(cfg, ctx, cb_rows) -> list[str]:
 
 
 def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens, cb_rows,
-                 missing, estimates, path: Path, fragility=None, break_even=None) -> None:
+                 missing, estimates, path: Path, fragility=None, break_even=None,
+                 crit_c=None) -> None:
     ctx = _context(cfg)
     controls = cfg.get("controls", {})
     pending = [controls[c]["label"] + f" ({controls[c]['cost'].get('cost_status')})"
@@ -644,7 +719,8 @@ def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens,
         "the main control-effectiveness figures are sourced (see citations in the assumptions file). "
         f"**{len(estimates)} inputs are analyst estimates** (including every event frequency), "
         "listed at the end of this file.",
-        f"- **{len(missing)} inputs still have no citation** (placeholders), listed at the end of this file.",
+        (f"- **{len(missing)} inputs still have no citation** (placeholders), listed at the end of this file."
+         if missing else "- **Every input has a citation** (sourced, or a labelled analyst estimate)."),
     ]
     if pending:
         L.append("- Control costs pending confirmation: " + "; ".join(pending))
@@ -751,6 +827,21 @@ def write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens,
                      f"for itself; below it, it doesn't. ROSI ranges from "
                      f"{break_even['rosi_all_single_store'] * 100:,.0f}% (all single-store) to "
                      f"{break_even['rosi_all_chain_wide'] * 100:,.0f}% (all chain-wide).")
+    if crit_c:
+        sq = crit_c[0]["status_quo_chain_wide_share"]
+        L += ["", "### Square under both §10.5 Criterion C outcomes", "",
+              "Each outcome applies with and without the control. Status quo = legacy POS, "
+              f"{pct(sq)} of card breaches chain-wide. 'Current POS already encrypts at the reader' = 0% "
+              "chain-wide, so Square adds no security value. An acquirer-led investigation is costed at $0 "
+              "to the merchant.", "",
+              f"| Criterion C outcome | ROSI: status quo ({pct(sq, 0)} chain-wide) | "
+              "ROSI: current POS already encrypts (0%) | Break-even chain-wide share |",
+              "|---|---:|---:|---:|"]
+        for r in crit_c:
+            be = r["break_even_chain_wide_share"]
+            L.append(f"| {r['criterion_c_outcome']} | **{r['rosi_status_quo'] * 100:,.0f}%** | "
+                     f"**{r['rosi_pos_already_encrypts'] * 100:,.0f}%** | "
+                     f"{'never' if np.isnan(be) else pct(be)} |")
     L += ["", "## Sensitivity: key judgment inputs halved or doubled", "",
           "Each row changes one analyst-estimate input and holds everything else at base case.", "",
           "| Input | Change | Scenario ALE | Combined ALE | Combined 95th pct | ROSI of its control |",

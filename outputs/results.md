@@ -2,8 +2,8 @@
 
 - Assumptions file: `assumptions.yaml`
 - Iterations: 100,000 simulated years per scenario; seed 20261119
-- Ransomware/BEC magnitudes, card-breach fixed costs and card-brand rules, control costs and the main control-effectiveness figures are sourced (see citations in the assumptions file). **19 inputs are analyst estimates** (including every event frequency), listed at the end of this file.
-- **2 inputs still have no citation** (placeholders), listed at the end of this file.
+- Ransomware/BEC magnitudes, card-breach fixed costs and card-brand rules, control costs and the main control-effectiveness figures are sourced (see citations in the assumptions file). **20 inputs are analyst estimates** (including every event frequency), listed at the end of this file.
+- **Every input has a citation** (sourced, or a labelled analyst estimate).
 
 ## Business context (in-store only; fuel excluded)
 
@@ -55,10 +55,10 @@ ROSI = (expected annual loss avoided − annualized cost) ÷ annualized cost. Br
 
 | Control | Scenario | ALE before | ALE after | Loss avoided / yr | 95th pct before → after | Annualized cost | ROSI | Break-even |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | Ransomware on back-office systems | $34,315 | $30,776 | $3,540 | $318,914 → $286,654 | $594 | **496%** | 1.7% |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | Ransomware on back-office systems | $34,315 | $30,277 | $4,038 | $318,914 → $280,733 | $594 | **580%** | 1.7% |
 | Square E2EE + tamper inspections | POS card-data breach / skimming | $4,006 | $3,682 | $323 | $36,208 → $34,940 | $748 | **-57%** | 18.7% |
 | Hardware-key MFA + payment-change callback verification | Business email compromise / invoice fraud | $21,939 | $12,240 | $9,699 | $134,026 → $97,856 | $407 | **2,283%** | 1.9% |
-| ALL CONTROLS TOGETHER | COMBINED (all three) | $60,260 | $46,698 | $13,562 | $352,310 → $306,543 | $1,748 | **676%** | 2.9% |
+| ALL CONTROLS TOGETHER | COMBINED (all three) | $60,260 | $46,199 | $14,060 | $352,310 → $301,714 | $1,748 | **704%** | 2.9% |
 
 ## Card-brand charges (Visa GCAR / Mastercard ADC)
 
@@ -98,14 +98,24 @@ ROSI of the card-breach control under the open questions that remain after readi
 
 Square E2EE + tamper inspections breaks even (ROSI = 0) when **44.6%** of card-breach events follow the chain-wide path (POS malware / back-office). The model assumes 20.0%. Above the threshold the control pays for itself; below it, it doesn't. ROSI ranges from -100% (all single-store) to 125% (all chain-wide).
 
+### Square under both §10.5 Criterion C outcomes
+
+Each outcome applies with and without the control. Status quo = legacy POS, 20.0% of card breaches chain-wide. 'Current POS already encrypts at the reader' = 0% chain-wide, so Square adds no security value. An acquirer-led investigation is costed at $0 to the merchant.
+
+| Criterion C outcome | ROSI: status quo (20% chain-wide) | ROSI: current POS already encrypts (0%) | Break-even chain-wide share |
+|---|---:|---:|---:|
+| As modelled: PFI required 30%–70% of the time when eligible | **-57%** | **-100%** | 44.6% |
+| Criterion C met: acquirer-led investigation when eligible (no PFI) | **-47%** | **-100%** | 36.9% |
+| Criterion C not met: full PFI every time | **-67%** | **-100%** | 56.0% |
+
 ## Sensitivity: key judgment inputs halved or doubled
 
 Each row changes one analyst-estimate input and holds everything else at base case.
 
 | Input | Change | Scenario ALE | Combined ALE | Combined 95th pct | ROSI of its control |
 |---|---:|---:|---:|---:|---:|
-| Ransomware frequency | ×0.5 | $34,315 → $16,860 | $60,260 → $42,804 | $207,409 | 191% |
-| Ransomware frequency | ×2 | $34,315 → $69,281 | $60,260 → $95,226 | $534,477 | 1,102% |
+| Ransomware frequency | ×0.5 | $34,315 → $16,860 | $60,260 → $42,804 | $207,409 | 234% |
+| Ransomware frequency | ×2 | $34,315 → $69,281 | $60,260 → $95,226 | $534,477 | 1,273% |
 | POS card-data breach frequency | ×0.5 | $4,006 → $2,043 | $60,260 → $58,297 | $347,501 | -75% |
 | POS card-data breach frequency | ×2 | $4,006 → $8,164 | $60,260 → $64,418 | $362,434 | -5% |
 | Business email compromise frequency | ×0.5 | $21,939 → $11,070 | $60,260 → $49,391 | $339,127 | 1,126% |
@@ -119,9 +129,9 @@ Effectiveness = the reduction each control's multipliers imply. ×0.5 = half as 
 
 | Control | Effectiveness | Share of scenario ALE removed | Loss avoided / yr | Annualized cost | ROSI | Note |
 |---|---:|---:|---:|---:|---:|---|
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% lower | 5.2% | $1,770 | $594 | **198%** |  |
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | as modelled | 10.3% | $3,540 | $594 | **496%** |  |
-| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% higher | 15.5% | $5,310 | $594 | **794%** |  |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% lower | 5.9% | $2,019 | $594 | **240%** |  |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | as modelled | 11.8% | $4,038 | $594 | **580%** |  |
+| Cloud / offline backups + tested restore (Backblaze Business Backup) | 50% higher | 17.7% | $6,058 | $594 | **920%** |  |
 | Square E2EE + tamper inspections | 50% lower | 3.6% | $145 | $748 | **-81%** |  |
 | Square E2EE + tamper inspections | as modelled | 8.1% | $323 | $748 | **-57%** |  |
 | Square E2EE + tamper inspections | 50% higher | 11.1% | $446 | $748 | **-40%** | hits 100% cap |
@@ -147,14 +157,14 @@ Effectiveness = the reduction each control's multipliers imply. ×0.5 = half as 
 - `pos_breach.loss.card_brand_charges.brand_rules.visa`
 - `pos_breach.loss.card_brand_charges.brand_rules.mastercard`
 - `bec.lef`
+- `controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised`
 - `controls.emv_terminals.effect -> loss.card_brand_charges.factors.chain_wide_probability`
 - `controls.mfa_callbacks.cost`
 - `controls.mfa_callbacks.effect -> lef.bec_ato_share`
 
 ## Inputs still without a citation
 
-- `controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised`
-- `controls.offline_backups.effect -> loss.total_incident_cost.ransom_share_of_incident_cost`
+- none
 
 ## Charts
 

@@ -1,0 +1,4 @@
+criterion_c_outcome,control,status_quo_chain_wide_share,rosi_status_quo,loss_avoided_status_quo,rosi_pos_already_encrypts,loss_avoided_pos_already_encrypts,break_even_chain_wide_share,annualized_cost
+As modelled: PFI required 30%–70% of the time when eligible,Square E2EE + tamper inspections,0.2,-0.5677,323.1175,-1.0,0.0,0.446,747.5
+Criterion C met: acquirer-led investigation when eligible (no PFI),Square E2EE + tamper inspections,0.2,-0.4659,399.2188,-1.0,0.0,0.3689,747.5
+Criterion C not met: full PFI every time,Square E2EE + tamper inspections,0.2,-0.6664,249.3804,-1.0,0.0,0.5598,747.5

@@ -143,8 +143,8 @@ def test_scale_frequency_scales_ale(cfg):
 
 def test_uncited_inputs_flags_placeholders_only(cfg):
     missing = uncited_inputs(cfg)
-    assert "controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised" in missing
-    assert "controls.offline_backups.effect -> loss.total_incident_cost.ransom_share_of_incident_cost" in missing
+    assert "controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised" not in missing  # Sophos 2024
+    assert "controls.offline_backups.effect -> loss.total_incident_cost.ransom_share_of_incident_cost" not in missing
     assert "controls.offline_backups.effect -> loss.total_incident_cost.ransom_payment_rate" not in missing  # Sophos
     assert "controls.emv_terminals.effect -> loss.card_brand_charges.factors.non_chip_share" not in missing  # Visa
     assert "controls.mfa_callbacks.effect -> lef.mfa_ato_effectiveness" not in missing  # Meyer et al.
@@ -341,7 +341,9 @@ def test_mfa_and_backup_effects_match_spec(cfg):
     assert 1 - mfa.max() == pytest.approx(0.9922 * 0.30, abs=0.01)
     assert 1 - mfa.min() == pytest.approx(0.9922 * 0.60, abs=0.01)
     bk = sample(cfg["controls"]["offline_backups"]["effects"][0]["multiplier"], 50_000, np.random.default_rng(3), {})
-    assert (1 - bk).mean() == pytest.approx(0.60 * 0.49 * 0.35, abs=0.01)  # PERT means of the factors
+    intact = 1 - pert_mean(0.25, 0.40, 0.54)
+    assert (1 - bk).mean() == pytest.approx(intact * 0.49 * pert_mean(0.30, 0.40, 0.50), abs=0.005)
+    assert (1 - bk).max() <= 0.75 * 0.49 * 0.50 + 1e-9  # best case: 25% compromised, 50% ransom share
 
 
 def test_chain_wide_break_even_gives_zero_rosi(cfg):
@@ -388,3 +390,19 @@ def test_validation_rejects_bad_inputs(cfg, mutate, message):
     mutate(c)
     with pytest.raises(AssumptionError, match=message):
         validate_assumptions(c)
+
+
+def test_lower_bound_of_backups_compromised_is_labelled_estimate(cfg):
+    assert "controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised" in analyst_estimates(cfg)
+
+
+def test_criterion_c_outcomes_order_and_encrypting_pos(cfg):
+    from run_analysis import criterion_c_comparison
+    rows = {r["criterion_c_outcome"].split(":")[0]: r for r in criterion_c_comparison(cfg)}
+    met, not_met = rows["Criterion C met"], rows["Criterion C not met"]
+    # Acquirer-led investigation makes converted single-store events cheaper, so the control saves more
+    assert met["rosi_status_quo"] > rows["As modelled"]["rosi_status_quo"] > not_met["rosi_status_quo"]
+    assert met["break_even_chain_wide_share"] < not_met["break_even_chain_wide_share"]
+    # With no chain-wide path, the control avoids (almost) nothing under either outcome
+    for r in rows.values():
+        assert r["rosi_pos_already_encrypts"] == pytest.approx(-1.0, abs=0.02)
