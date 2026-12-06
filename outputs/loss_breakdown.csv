@@ -1,0 +1,7 @@
+scenario,component,avg_annual_loss,share_of_scenario_ale
+Ransomware on back-office systems,Total ransomware incident cost (all-in),34315.3769,1.0
+POS card-data breach / skimming,PFI forensic investigation,1294.4695,0.3232
+POS card-data breach / skimming,Processor / acquirer fines,1184.8362,0.2958
+POS card-data breach / skimming,Legal counsel,1078.2813,0.2692
+POS card-data breach / skimming,"Card-brand charges (Visa GCAR / Mastercard ADC), only if thresholds are met",447.9871,0.1118
+Business email compromise / invoice fraud,Total BEC loss per incident (funds + response),21938.893,1.0

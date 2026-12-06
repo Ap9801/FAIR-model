@@ -1,0 +1,6 @@
+case,group,control,scenario_ale,combined_ale,p_brand_charge_per_event,control_loss_avoided,annualized_cost,control_rosi
+As modelled,base,Square E2EE + tamper inspections,4005.5741,60259.844,0.0161,323.1175,747.5,-0.5677
+(b) Every incident single-store,b,Square E2EE + tamper inspections,3411.6011,59665.871,0.0,0.0,747.5,-1.0
+(b) Every incident chain-wide,b,Square E2EE + tamper inspections,6679.5835,62933.8533,0.0915,1683.5189,747.5,1.2522
+(d) PFI always required (Criterion C never met),d,Square E2EE + tamper inspections,4577.215,60831.4848,0.0161,249.3804,747.5,-0.6664
+"(d) Criterion C met today, lost after switching to Square",d,Square E2EE + tamper inspections,4005.5741,60259.844,0.0161,-322.2605,747.5,-1.4311

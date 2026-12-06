@@ -1,0 +1,561 @@
+# =============================================================================
+#  ASSUMPTIONS FILE: every number the model uses lives here, and only here.
+# =============================================================================
+#
+#  STATUS (November 2026)
+#    Sourced:      business facts, ransomware & BEC magnitudes, card-breach fixed
+#                  costs and card-brand rules, control costs (see citations)
+#    Analyst       every entry whose citation starts "Analyst estimate". Listed
+#    estimates:    in outputs/results.md under "Analyst estimates" on every run.
+#    PLACEHOLDER:  control-effectiveness multipliers (unsourced). Listed under
+#                  "Inputs still without a citation".
+#  SCOPE: in-store only. Fuel sales and pump skimming are excluded.
+#
+#  HOW RANGES WORK
+#    dist: pert       -> min / most_likely / max
+#    dist: lognormal  -> p05 / p95 (a 90% interval), optional `cap`
+#    dist: constant   -> value
+#    ref: <path>      -> a single number from `business_profile.<key>`, or a
+#                        derived value `derived.<key>` (computed in fair_model.py):
+#                          derived.in_store_transactions_per_store_per_year
+#                          derived.in_store_transactions_chain_per_year
+#                        = annual_in_store_sales_per_store / avg_in_store_basket
+#                          (x stores for the chain figure)
+#
+#  FAIR STRUCTURE (per scenario)
+#    Frequency: `lef` (loss events / yr) or `tef` x `vulnerability`.
+#    Loss magnitude per event = sum of `loss_components`. Component kinds:
+#      (default)   one range
+#      product     multiply the factors
+#      card_brand  card-brand charges with thresholds and chip rules (see the
+#                  pos_breach scenario; logic in fair_model.card_brand_charges)
+#
+#  CITATIONS
+#    Each input has a `citations` list. Each entry has:
+#      your_citation: "Publisher, Report Title, Year, figure/page if known"
+#      url:           link used
+#      link_type:     primary | "(secondary — verify against original)"
+#      accessed:      access date
+#    An entry starting "PLACEHOLDER" or "TO SOURCE" counts as unsourced.
+#    An entry starting "Analyst estimate" is a labelled judgment call.
+# =============================================================================
+
+simulation:
+  iterations: 100000        # must be >= 10,000
+  seed: 20261119            # fixed seed => identical results on every run
+  currency: USD
+
+# -----------------------------------------------------------------------------
+# BUSINESS PROFILE (in-store only)
+#   In-store transactions are DERIVED (sales / basket), never entered.
+#   Gross margin is the valuation basis for lost sales / outage time; it is a
+#   range, used for context and cross-checks (ransomware cost is all-in).
+#   Net profit per transaction is context only.
+# -----------------------------------------------------------------------------
+business_profile:
+  stores: 5
+  annual_in_store_sales_per_store: 2245106   # $341.2B / 151,975 stores
+  avg_in_store_basket: 7.69
+  in_store_gross_margin: {dist: pert, min: 0.30, most_likely: 0.35, max: 0.42}  # analyst estimate
+  net_profit_per_in_store_transaction: -0.07 # context only
+
+business_profile_citations:
+  stores:
+    - your_citation: "Fictional scenario definition (5-store chain)"
+      url: ""
+      link_type: "n/a"
+      accessed: "n/a"
+  annual_in_store_sales_per_store:
+    - your_citation: "NACS, State of the Industry Report (2025 data), 2026, U.S. convenience in-store sales $341.2B across 151,975 stores (derived: $341.2B / 151,975 = $2.245M per store)"
+      url: "https://www.convenience.org/stay-current/news/2026/april/15/u-s-convenience-in-store-sales-top-$340-billion"
+      link_type: "primary (publisher press release)"
+      accessed: "November 2026"
+  avg_in_store_basket:
+    - your_citation: "NACS, State of the Industry Report (2025 data), 2026, average basket $7.69"
+      url: "https://www.convenience.org/stay-current/news/2026/april/15/u-s-convenience-in-store-sales-top-$340-billion"
+      link_type: "primary (publisher press release)"
+      accessed: "November 2026"
+  in_store_gross_margin:
+    - your_citation: "Analyst estimate: in-store gross margin PERT 30% / 35% / 42%. The exact NACS in-store margin is in the paid State of the Industry report (not consulted)"
+      url: ""
+      link_type: "n/a (estimate)"
+      accessed: "n/a"
+    - your_citation: "NACS, NACS Magazine — In-Store Sales Drive Growth (June 2026), 2026, merchandise + foodservice = 35.0% of 2025 sales but 57.4% of gross profit (context)"
+      url: "https://www.nacsmagazine.com/issues/june-2026/in-store-sales-drive-growth"
+      link_type: "primary"
+      accessed: "November 2026"
+    - your_citation: "Paytronix, How Much Do Convenience Stores Make?, 2026, a top public operator reported 42.2% inside gross margin (context; upper end of range)"
+      url: "https://www.paytronix.com/blog/how-much-do-convenience-stores-make"
+      link_type: "(secondary — verify against original)"
+      accessed: "November 2026"
+  net_profit_per_in_store_transaction:
+    - your_citation: "NACS, State of the Industry Report (2025 data), 2026, in-store profit per transaction after expenses about -$0.07 (context only; not used to value losses)"
+      url: "https://petrosoftinc.com/blog/every-inside-transaction-lost-7-cents-2025"
+      link_type: "(secondary — verify against original)"
+      accessed: "November 2026"
+
+# -----------------------------------------------------------------------------
+# SCENARIOS
+# -----------------------------------------------------------------------------
+scenarios:
+
+  # ===========================================================================
+  ransomware:
+    label: "Ransomware on back-office systems"
+    description: >
+      Ransomware encrypts the back-office and store computers (ordering,
+      payroll, bookkeeping) and anything reachable on the shared network,
+      possibly with data theft and extortion. Magnitude is an all-in incident
+      cost from insurance claims data (response, recovery, business
+      interruption, ransom where paid, legal), so it is modelled as a single
+      component to avoid double counting.
+
+    lef:
+      dist: pert
+      min: 0.03
+      most_likely: 0.08
+      max: 0.20
+      unit: "successful ransomware incidents per year (analyst estimate)"
+      citations:
+        - your_citation: "Analyst estimate, informed by: Verizon, 2026 Data Breach Investigations Report, 2026, 96% of ransomware victims were SMBs; ransomware present in 83% of SMB breaches"
+          url: "https://www.stingrai.io/blog/small-business-cybersecurity-statistics-2026"
+          link_type: "(secondary — verify against original)"
+          accessed: "November 2026"
+
+    loss_components:
+      - name: total_incident_cost
+        label: "Total ransomware incident cost (all-in)"
+        fair_form: "all six forms (primary + secondary)"
+        dist: pert
+        min: 75000
+        most_likely: 250000
+        max: 1200000
+        rationale: >
+          Most likely ($250K) sits below the At-Bay average ($422K) on purpose:
+          claim severities are right-skewed, and the PERT most-likely value is
+          the peak, not the average. PERT mean of this range ~ $379K, close to
+          At-Bay ($422K) and NetDiligence 2025 ($409K).
+        citations:
+          - your_citation: "At-Bay, 2026 InsurSec Report, 2026, average ransomware claim severity $422,000 for businesses under $25M revenue (primary anchor)"
+            url: "https://manageditservices.ai/blog/small-business-ransomware-statistics"
+            link_type: "(secondary — verify against original)"
+            accessed: "November 2026"
+          - your_citation: "NetDiligence, Cyber Claims Study 2025 — Manufacturing Insights Report, 2025, SME average ransomware incident cost $409K (SME = revenue < $2B)"
+            url: "https://netdiligence.com/wp-content/uploads/2025/12/NetDiligence-Cyber-Claims-Study-2025-Manufacturing-Insights-Report.pdf"
+            link_type: "primary"
+            accessed: "November 2026"
+          - your_citation: "NetDiligence, Cyber Claims Study (later edition), year to confirm, SME average ransomware incident cost $660K"
+            url: "https://cyberinsurancenews.org/cyber-insurance-claims-2026-netdiligence/"
+            link_type: "(secondary — verify against original)"
+            accessed: "November 2026"
+          - your_citation: "Sophos, The State of Ransomware in Retail 2026, 2026, average recovery cost excluding ransom $1.76M in retail; orgs with 100-5,000 employees; upper-bound context only"
+            url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-retail-2026"
+            link_type: "primary"
+            accessed: "November 2026"
+
+  # ===========================================================================
+  pos_breach:
+    label: "POS card-data breach / skimming"
+    description: >
+      Card data is stolen at in-store terminals. BASELINE: EMV-capable
+      (hybrid) terminals at all registers, as for a typical post-2015 US
+      merchant. Each event follows one of two exposure paths:
+        single-store (skimmer / overlay)      -> one store's volume exposed
+        chain-wide (POS malware / back-office) -> all stores' volume exposed
+      Cards exposed = transactions/yr on the exposed path x card share x days
+      undetected / 365 x unique-card factor. Magnitude = fixed costs (PFI +
+      processor fines + legal) + card-brand charges, which apply only when
+      Visa GCAR / Mastercard ADC thresholds are met. Fuel-pump skimming,
+      customer notification, post-breach lost sales and Mastercard repeat-
+      compromise penalties, §10.6.1 PCI-violation assessments (up to USD
+      100,000 each) and the §10.8 USD 5,000 appeal fee are not modelled.
+
+    lef:
+      dist: pert
+      min: 0.02
+      most_likely: 0.05
+      max: 0.15
+      unit: "card-data compromise events per year (analyst estimate)"
+      citations:
+        - your_citation: "Analyst estimate; no direct published frequency for small merchants"
+          url: ""
+          link_type: "n/a (estimate)"
+          accessed: "n/a"
+
+    loss_components:
+      - name: pfi_forensics
+        label: "PFI forensic investigation"
+        fair_form: "response (primary)"
+        dist: pert
+        min: 8000
+        most_likely: 25000
+        max: 75000
+        # Mastercard SRP §10.5 Alternative Acquirer Investigation: for Level 2-4
+        # merchants with < 50,000 accounts at risk, no ADC event in the prior 36
+        # months, and a payment system not shared with / run by a service provider
+        # (Criterion C), the acquirer may investigate instead of a PFI.
+        probability_rule:
+          source: card_brand_charges           # per-event path and cards exposed
+          when: {path: single_store, cards_exposed_below: 50000}
+          probability: {dist: pert, min: 0.3, most_likely: 0.5, max: 0.7}
+          otherwise: 1.0
+          citations:
+            - your_citation: "Mastercard, Security Rules and Procedures — Merchant Edition, 4 August 2026, §10.5 Alternative Acquirer Investigation (criteria for acquirer investigation instead of a PFI)"
+              url: "https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/SPME-Manual.pdf"
+              link_type: "primary (verified: read by user)"
+              accessed: "November 2026"
+            - your_citation: "Analyst estimate: PFI still required with probability 0.3 / 0.5 / 0.7 for single-store events under 50,000 accounts (Criterion C uncertain because Square is a service provider); 1.0 otherwise"
+              url: ""
+              link_type: "n/a (estimate)"
+              accessed: "n/a"
+        citations:
+          - your_citation: "SecurityMetrics, What Does a Cyber Forensic Investigation Do and How Much Does It Cost?, year to confirm, PFI cost $8K-$30K for a Level 4 merchant"
+            url: "https://www.securitymetrics.com/blog/what-does-cyber-forensic-investigation-do-and-how-much-does-it-cost"
+            link_type: "primary (vendor blog; SecurityMetrics is a PFI firm)"
+            accessed: "November 2026"
+          - your_citation: "Bloc Cyber, PCI DSS Cyber Insurance Requirements, year to confirm, PFI investigations $20K-$120K+ for complex environments (upper tail)"
+            url: "https://www.bloccyber.com/pci-dss-cyber-insurance-requirements"
+            link_type: "(secondary — verify against original)"
+            accessed: "November 2026"
+
+      - name: processor_fines
+        label: "Processor / acquirer fines"
+        fair_form: "fines_judgments (secondary)"
+        dist: pert
+        min: 5000
+        most_likely: 15000
+        max: 50000
+        citations:
+          - your_citation: "SecurityMetrics, What Does a Cyber Forensic Investigation Do and How Much Does It Cost?, year to confirm, processor fines $5K-$50K"
+            url: "https://www.securitymetrics.com/blog/what-does-cyber-forensic-investigation-do-and-how-much-does-it-cost"
+            link_type: "primary (vendor blog; SecurityMetrics is a PFI firm)"
+            accessed: "November 2026"
+
+      - name: legal_counsel
+        label: "Legal counsel"
+        fair_form: "fines_judgments (secondary)"
+        dist: pert
+        min: 5000
+        most_likely: 15000
+        max: 40000
+        citations:
+          - your_citation: "Analyst estimate: legal counsel per card-breach event"
+            url: ""
+            link_type: "n/a (estimate)"
+            accessed: "n/a"
+
+      - name: card_brand_charges
+        label: "Card-brand charges (Visa GCAR / Mastercard ADC), only if thresholds are met"
+        fair_form: "fines_judgments (secondary)"
+        kind: card_brand
+        factors:
+          in_store_transactions_per_store_per_year:
+            ref: derived.in_store_transactions_per_store_per_year
+          stores_in_chain:
+            ref: business_profile.stores
+          chain_wide_probability:
+            dist: constant
+            value: 0.20
+            unit: "probability an event follows the chain-wide path (POS malware / back-office); otherwise single-store skimmer/overlay (0.80)"
+            citations:
+              - your_citation: "Analyst estimate: 80% single-store (skimmer/overlay) / 20% chain-wide (POS malware / back-office) split of card-breach events"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          hybrid_terminal_share:
+            dist: constant
+            value: 1.0
+            unit: "share of the merchant's card-present transactions processed through chip-capable (hybrid) terminals"
+            rationale: "Baseline: EMV-capable terminals at all registers (any value >= 0.95 gives the same result)."
+            citations:
+              - your_citation: "Analyst estimate (baseline definition): EMV-capable at all registers, so hybrid-terminal coverage >= 95%"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          relief_disqualified_probability:
+            dist: pert
+            min: 0.05
+            most_likely: 0.10
+            max: 0.20
+            unit: "probability Mastercard's hybrid-terminal relief is lost for an event (merchant stored sensitive authentication data, or had another ADC event in the prior 12 months)"
+            citations:
+              - your_citation: "Analyst estimate: probability the hybrid-terminal relief conditions are not met"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          mag_stripe_only_share:
+            dist: pert
+            min: 0.01
+            most_likely: 0.03
+            max: 0.08
+            unit: "share of compromised Mastercard accounts that are magnetic-stripe-only cards (excluded from the ADC count)"
+            citations:
+              - your_citation: "Analyst estimate: share of cards that are mag-stripe-only"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          card_share:
+            dist: pert
+            min: 0.65
+            most_likely: 0.75
+            max: 0.82
+            unit: "share of in-store transactions paid by card (by count)"
+            rationale: "Card share by count is lower than by dollars (small purchases skew to cash)."
+            citations:
+              - your_citation: "Analyst estimate, informed by: NACS, NACS Magazine — The Cost of Swipe Fees (September 2024), 2024, 78.3% of 2023 c-store sales dollars paid by card"
+                url: "https://www.nacsmagazine.com/Issues/September-2024/The-Cost-of-Swipe-Fees"
+                link_type: "primary"
+                accessed: "November 2026"
+              - your_citation: "CDL ATM (citing NACS), You Added Financial Services. Do Customers Know?, 2026, cash 17.5% of 2025 c-store sales dollars (context)"
+                url: "https://news.cdlatm.com/news-and-updates/you-added-financial-services.-do-customers-know"
+                link_type: "(secondary — verify against original)"
+                accessed: "November 2026"
+          days_undetected:
+            dist: pert
+            min: 30
+            most_likely: 90
+            max: 180
+            citations:
+              - your_citation: "Analyst estimate: days a compromise runs before detection"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          unique_card_factor:
+            dist: pert
+            min: 0.5
+            most_likely: 0.7
+            max: 0.9
+            unit: "unique cards per card transaction (repeat customers reuse cards)"
+            citations:
+              - your_citation: "Analyst estimate: unique-card factor for repeat customers"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          non_chip_share:
+            dist: pert
+            min: 0.02
+            most_likely: 0.05
+            max: 0.15
+            unit: "share of card transactions that are non-chip (fallback swipe, keyed, skimmer overlay)"
+            rationale: >
+              Drives Visa's chip safe harbor (Visa counts only non-chip
+              accounts). No longer drives Mastercard relief, which is now
+              based on hybrid-terminal coverage.
+            citations:
+              - your_citation: "Analyst estimate: non-chip share of card transactions"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          per_card_charge:
+            dist: pert
+            min: 3
+            most_likely: 5
+            max: 10
+            unit: "$ per eligible account when a program triggers (reissuance-type cost; NOT added separately)"
+            citations:
+              - your_citation: "Ciphers Security, PCI DSS 4.0.1 Compliance Cost 2026 (Mid-Market), 2026, card reissuance $3-$10 per card"
+                url: "https://cipherssecurity.com/pci-dss-4-0-1-compliance-cost-2026-mid-market/"
+                link_type: "(secondary — verify against original)"
+                accessed: "November 2026"
+        brand_rules:
+          visa:
+            volume_share: 0.60          # analyst estimate
+            count: non_chip             # chip safe harbor: fully authenticated chip excluded
+            min_accounts: 30000         # AND ...
+            min_recovery: 300000        # ... >= $300K total operating expense recovery
+            citations:
+              - your_citation: "Visa, Global Compromised Account Recovery (GCAR) Guide, 2017, qualification criteria, chip safe harbor (fully authenticated chip transactions excluded), acquirer cap"
+                url: "https://www.icba.org/documents/45248/963903/Global+Compromise+Account+Recovery+Guide+(GCAR)-Jul+2017.pdf/5f3b3824-5989-1bf1-a94d-aff81ce634f4?version=1.0&t=1754038067970&download=true"
+                link_type: "primary (Visa document hosted by ICBA)"
+                accessed: "November 2026"
+              - your_citation: "Alston & Bird Privacy Blog, Visa Updates Global Compromised Account Recovery Program, 2015, GCAR qualifies at >= 30,000 eligible accounts and >= $300,000 operating expense recovery"
+                url: "https://www.alstonprivacy.com/visa-updates-global-compromised-account-recovery-program/"
+                link_type: "(secondary — verify against original)"
+                accessed: "November 2026"
+              - your_citation: "Analyst estimate: Visa ~60% of card volume"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+          mastercard:
+            volume_share: 0.40          # analyst estimate
+            # Operational reimbursement (OR) only: the current manual's Mastercard
+            # section has no separate fraud-recovery charge, and none is modelled.
+            count: all                  # at-risk chip-card accounts ...
+            exclude_share: mag_stripe_only_share  # ... excluding mag-stripe-only accounts (§10.6.4 step 1)
+            min_accounts: 50000         # OR threshold: 50,000+ Mastercard accounts (§10.6.3)
+            relief_basis: hybrid_terminal_share   # hybrid-terminal share (annual and in-scope), US/Canada (§10.6.4 step 4)
+            chip_halve_at: 0.75         # OR halved at >= 75%
+            chip_waive_at: 0.95         # OR waived at >= 95%
+            relief_disqualifier: relief_disqualified_probability  # prior ADC event in 12 months or stored SAD -> no relief
+            citations:
+              - your_citation: "Mastercard, Security Rules and Procedures — Merchant Edition, 4 August 2026, §10.3–10.8 (§10.6.3 OR threshold 50,000+ accounts; §10.6.4 step 1 account counting excludes magnetic-stripe-only accounts; §10.6.4 step 4 US/Canada hybrid-terminal relief: OR halved at >= 75% and waived at >= 95% hybrid share of annual and in-scope transactions, conditional on no other ADC event in the prior 12 months and no stored sensitive authentication data)"
+                url: "https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/SPME-Manual.pdf"
+                link_type: "primary (verified: read by user)"
+                accessed: "November 2026"
+              - your_citation: "Analyst estimate: Mastercard ~40% of card volume"
+                url: ""
+                link_type: "n/a (estimate)"
+                accessed: "n/a"
+
+  # ===========================================================================
+  bec:
+    label: "Business email compromise / invoice fraud"
+    description: >
+      A criminal impersonates a supplier or hijacks a mailbox and diverts a
+      payment. Magnitude is the all-in loss per incident (funds lost net of any
+      recovery, plus response costs).
+
+    lef:
+      dist: pert
+      min: 0.10
+      most_likely: 0.25
+      max: 0.60
+      unit: "successful BEC / payment-diversion incidents per year (analyst estimate)"
+      citations:
+        - your_citation: "Analyst estimate, informed by FBI IC3, 2025 Internet Crime Report, 2025 data, 24,768 BEC complaints"
+          url: "https://safepayee.org/record/fbi-ic3-2025-internet-crime-report/"
+          link_type: "(secondary — verify against original)"
+          accessed: "November 2026"
+
+    loss_components:
+      - name: total_bec_loss
+        label: "Total BEC loss per incident (funds + response)"
+        fair_form: "response (primary) + secondary"
+        dist: pert
+        min: 5000
+        most_likely: 40000
+        max: 300000
+        rationale: >
+          Most likely ($40K) is below the IC3 mean (~$123K per complaint)
+          because a few very large losses pull that mean up. PERT mean of this
+          range ~ $77.5K, in line with NetDiligence SME averages ($70K-$100K).
+        citations:
+          - your_citation: "FBI IC3, 2025 Internet Crime Report, 2025 data, 24,768 BEC complaints and $3,046,598,558 in losses (~$123K mean per complaint); 86% of BEC via wire/ACH"
+            url: "https://safepayee.org/record/fbi-ic3-2025-internet-crime-report/"
+            link_type: "(secondary — verify against original)"
+            accessed: "November 2026"
+          - your_citation: "NetDiligence, Cyber Claims Study 2025 — Manufacturing Insights Report, 2025, SME average BEC cost $70K"
+            url: "https://netdiligence.com/wp-content/uploads/2025/12/NetDiligence-Cyber-Claims-Study-2025-Manufacturing-Insights-Report.pdf"
+            link_type: "primary"
+            accessed: "November 2026"
+          - your_citation: "NetDiligence, Cyber Claims Study (later edition), year to confirm, SME average BEC cost $100K"
+            url: "https://cyberinsurancenews.org/cyber-insurance-claims-2026-netdiligence/"
+            link_type: "(secondary — verify against original)"
+            accessed: "November 2026"
+
+# -----------------------------------------------------------------------------
+# CONTROLS
+#   Each effect multiplies one input by an uncertain factor.
+#   Targets: lef | tef | vulnerability | loss.<component> |
+#            loss.<component>.probability | loss.<component>.factors.<factor>
+#   Annualized cost = upfront / amortization_years + annual.
+#   Effect multipliers are UNSOURCED placeholders (analyst judgment).
+# -----------------------------------------------------------------------------
+controls:
+
+  offline_backups:
+    label: "Cloud / offline backups + tested restore (Backblaze Business Backup)"
+    short_label: "backups"
+    applies_to: ransomware
+    cost:
+      cost_status: provided
+      upfront: 0
+      annual: 594               # 6 computers x $99/computer/yr
+      amortization_years: 1
+      calculation: "6 computers (1 per store + owner) x $99 per computer per year = $594/yr; no upfront cost"
+      citations:
+        - your_citation: "Backblaze, Business Backup pricing, 2026, $99 per computer per year ($123 with Enterprise Control)"
+          url: "https://checkthat.ai/brands/backblaze/pricing"
+          link_type: "(secondary — verify against original)"   # third-party pricing site
+          accessed: "November 2026"
+    effects:
+      - target: loss.total_incident_cost
+        multiplier: {dist: pert, min: 0.45, most_likely: 0.65, max: 0.85}
+        rationale: >
+          Backups shorten recovery and remove most of the reason to pay a
+          ransom, but don't prevent the attack or the forensics, legal and
+          extortion costs (~35% average cut).
+        citations:
+          - your_citation: "PLACEHOLDER — analyst estimate, unsourced. Look at: Sophos, State of Ransomware (recovery cost/time with vs. without backups)"
+            url: ""
+            link_type: ""
+            accessed: ""
+
+  emv_terminals:
+    label: "Square E2EE + tamper inspections"
+    short_label: "Square E2EE + tamper inspections"
+    applies_to: pos_breach
+    compatibility_note: >
+      Before buying, confirm the terminal works with in-store functions that
+      run through the current POS: lottery, EBT/SNAP, age-restricted sales,
+      pricebook, and any fuel-site controller. Transactions it can't handle
+      stay on the old devices and keep their current chip/non-chip mix.
+    cost:
+      cost_status: provided
+      upfront: 2990             # 10 terminals x $299
+      annual: 0                 # $0 software on Square's free plan
+      amortization_years: 4
+      calculation: "2 terminals/store x 5 stores = 10 x $299 = $2,990 upfront, over 4 years = $747.50/yr; $0 software on Square's free plan; card processing fees excluded (incurred either way)"
+      citations:
+        - your_citation: "Square, Square Terminal pricing, 2026, $299 per terminal (Clover Flex $749 as alternative); price checked October 2026"
+          url: "https://lonestarpayment.com/square-hardware.html"
+          link_type: "(secondary — verify against original)"   # reseller page
+          accessed: "November 2026"
+        - your_citation: "Square Seller Community, Validated P2PE solution (forum thread), year to confirm, Square has not completed PCI P2PE validation"
+          url: "https://www.sellercommunity.com/t5/Using-Square/Validated-P2PE-solution/m-p/728348"
+          link_type: "(secondary — verify against original)"   # user forum; confirm on PCI SSC list
+          accessed: "November 2026"
+    effects:
+      # Baseline already has EMV at all registers. Main effects:
+      #  (a) shrink the chain-wide compromise path (encryption at the terminal
+      #      leaves POS malware / back-office systems little usable card data)
+      #  (b) modestly lower the non-chip share (tamper inspections catch overlays)
+      # No PCI-scope (P2PE) effect and no frequency effect is modelled.
+      # Inspection labour is NOT in the cost above (see README).
+      - target: loss.card_brand_charges.factors.chain_wide_probability
+        # baseline 0.20 x {0.25, 0.50, 0.75} = {0.05, 0.10, 0.15}
+        multiplier: {dist: pert, min: 0.25, most_likely: 0.50, max: 0.75}
+        rationale: "Chain-wide path probability falls from 0.20 to 0.05 / 0.10 / 0.15; those events become single-store events."
+        citations:
+          - your_citation: "Analyst estimate: E2EE reduces chain-wide compromise probability to 0.05 / 0.10 / 0.15"
+            url: ""
+            link_type: "n/a (estimate)"
+            accessed: "n/a"
+      - target: loss.card_brand_charges.factors.non_chip_share
+        multiplier: {dist: pert, min: 0.60, most_likely: 0.80, max: 0.95}
+        rationale: "Tamper inspections modestly cut overlay / fallback transactions (to 60-95% of today's share)."
+        citations:
+          - your_citation: "PLACEHOLDER — analyst estimate, unsourced. Look at: processor reports of fallback / keyed share before and after inspections"
+            url: ""
+            link_type: ""
+            accessed: ""
+
+  mfa_callbacks:
+    label: "Hardware-key MFA + payment-change callback verification"
+    short_label: "MFA + callbacks"
+    applies_to: bec
+    upgrade_note: "YubiKey 5 NFC at $58 each is an upgrade option: 12 x $58 = $696 upfront ($174/yr over 4 years, +$87/yr vs. the Security Key NFC)."
+    cost:
+      cost_status: provided
+      upfront: 348              # 12 keys x $29 (2 per person x 6 people)
+      annual: 320               # 20 hrs/yr x $16/hr
+      amortization_years: 4
+      calculation: "Keys: Yubico Security Key NFC, 2 per person x 6 people = 12 x $29 = $348 upfront, over 4 years = $87.00/yr. Callbacks: 5 min x 20 per month x 12 = 1,200 min = 20 hrs/yr x $16/hr = $320/yr. Total = $407.00/yr"
+      citations:
+        - your_citation: "Yubico, Yubico Store, 2026, Security Key NFC $29; YubiKey 5 NFC $58"
+          url: "https://www.yubico.com/store/"
+          link_type: "primary"
+          accessed: "November 2026"
+        - your_citation: "Analyst estimate: callback time 5 minutes per vendor payment change, 20 per month, at $16/hr"
+          url: ""
+          link_type: "n/a (estimate)"
+          accessed: "n/a"
+    effects:
+      - target: lef
+        multiplier: {dist: pert, min: 0.10, most_likely: 0.25, max: 0.50}
+        rationale: "MFA blocks mailbox takeover; calling a known number defeats bank-detail change requests"
+        citations:
+          - your_citation: "PLACEHOLDER — analyst estimate, unsourced. Look at: FBI IC3 BEC public service announcements (out-of-band verification); CISA phishing-resistant MFA guidance"
+            url: ""
+            link_type: ""
+            accessed: ""

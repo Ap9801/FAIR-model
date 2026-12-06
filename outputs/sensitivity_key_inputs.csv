@@ -1,0 +1,9 @@
+input,scenario,factor,scenario_ale_base,scenario_ale,combined_ale_base,combined_ale,combined_p95,control,control_rosi
+Ransomware frequency,Ransomware on back-office systems,0.5,34315.3769,16859.5655,60259.844,42804.0326,207409.0951,Cloud / offline backups + tested restore (Backblaze Business Backup),8.9226
+Ransomware frequency,Ransomware on back-office systems,2.0,34315.3769,69281.3444,60259.844,95225.8115,534477.2911,Cloud / offline backups + tested restore (Backblaze Business Backup),39.8626
+POS card-data breach frequency,POS card-data breach / skimming,0.5,4005.5741,2043.1085,60259.844,58297.3783,347501.2231,Square E2EE + tamper inspections,-0.7492
+POS card-data breach frequency,POS card-data breach / skimming,2.0,4005.5741,8164.0657,60259.844,64418.3355,362434.3284,Square E2EE + tamper inspections,-0.0532
+Business email compromise frequency,Business email compromise / invoice fraud,0.5,21938.893,11070.4823,60259.844,49391.4334,339127.2598,Hardware-key MFA + payment-change callback verification,19.0478
+Business email compromise frequency,Business email compromise / invoice fraud,2.0,21938.893,43883.0077,60259.844,82203.9587,385113.8585,Hardware-key MFA + payment-change callback verification,77.9222
+POS card-data breach: non-chip share,POS card-data breach / skimming,0.5,4005.5741,4005.5741,60259.844,60259.844,352309.6638,Square E2EE + tamper inspections,-0.5677
+POS card-data breach: non-chip share,POS card-data breach / skimming,2.0,4005.5741,4011.8063,60259.844,60266.0761,352358.8451,Square E2EE + tamper inspections,-0.5594
