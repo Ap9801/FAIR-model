@@ -48,6 +48,7 @@ from fair_model import (  # noqa: E402
     summarize,
     uncited_inputs,
 )
+from report_html import lec_view, write_html_report
 
 # --- Chart styling (validated categorical palette, light surface) -------------
 SURFACE = "#fcfcfb"
@@ -266,6 +267,15 @@ def run(assumptions: Path, out: Path, iterations: int | None) -> None:
     estimates = analyst_estimates(cfg)
     write_report(cfg, assumptions, n, rows, breakdown, ctl_rows, sens, eff_sens, cb_rows,
                  missing, estimates, out / "results.md", fragility, break_even, crit_c)
+    lec_views = [lec_view("combined", "All three scenarios", combined, combined_all_ctl, "With all three controls")]
+    for c in ctl_names:
+        s = controls[c]["applies_to"]
+        lec_views.append(lec_view(c, base[s].label, base[s].annual_loss, with_ctl[c].annual_loss,
+                                  "With " + controls[c].get("short_label", controls[c]["label"])))
+    write_html_report(out / "report.html", cfg=cfg, assumptions=assumptions, n=n, rows=rows,
+                      breakdown=breakdown, ctl_rows=ctl_rows, sens=sens, eff_sens=eff_sens, cb_rows=cb_rows,
+                      fragility=fragility, break_even=break_even, crit_c=crit_c, missing=missing,
+                      estimates=estimates, ctx=_context(cfg), lec_views=lec_views)
     print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, cfg, out, break_even)
 
 
@@ -903,6 +913,7 @@ def print_console(rows, ctl_rows, sens, eff_sens, cb_rows, missing, estimates, c
               f"chain-wide (modelled: {pct(break_even['modelled_chain_wide_share'])})")
     print(f"\n{len(missing)} inputs still without a citation (see results.md)")
     print(f"Outputs written to {out.resolve()}/")
+    print(f"Open the report: {(out / 'report.html').resolve()}")
 
 
 def main() -> None:
@@ -910,8 +921,12 @@ def main() -> None:
     ap.add_argument("--assumptions", type=Path, default=Path("assumptions.yaml"))
     ap.add_argument("--out", type=Path, default=Path("outputs"))
     ap.add_argument("--iterations", type=int, default=None, help="override simulation.iterations")
+    ap.add_argument("--open", action="store_true", help="open outputs/report.html in your browser when done")
     args = ap.parse_args()
     run(args.assumptions, args.out, args.iterations)
+    if args.open:
+        import webbrowser
+        webbrowser.open((args.out / "report.html").resolve().as_uri())
 
 
 if __name__ == "__main__":

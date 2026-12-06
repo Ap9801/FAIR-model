@@ -2,6 +2,8 @@
 
 *A FAIR-model, Monte Carlo estimate of what cyber incidents could cost the business each year, and which security spending pays for itself.*
 
+**See the results:** run `python run_analysis.py --open` to run the model and open **`outputs/report.html`** in your browser (or run it without `--open` and open the file yourself). It's an interactive report with headline numbers, a verdict for each control, loss-exceedance curves, the Square break-even and the sensitivity charts, in light or dark theme. It's one self-contained file that works offline.
+
 > **Status of the inputs (December 2026)**
 > - **Scope:** in-store only. Fuel sales and pump skimming are excluded.
 > - **Baseline:** EMV-capable (chip) terminals at every register, as for a typical post-2015 US merchant.
@@ -378,7 +380,7 @@ Backups is the more sensitive of the two good controls: its cut is a product of 
    - `brand_rules.mastercard`: `min_accounts`, `exclude_share`, `relief_basis`, `chip_halve_at` / `chip_waive_at`, `relief_disqualifier`.
    - `pfi_forensics.probability_rule`: when the acquirer-investigation option applies (`when`) and how often a PFI is still required (`probability`). Set `probability` to `{dist: constant, value: 1.0}` if the acquirer confirms Criterion C isn't met.
 3. **Control effects** live under `controls.<name>.effects`. A multiplier is either a plain range or `dist: effectiveness` with `factors:` (multiplier = 1 − product of factors).
-4. **Re-run** (a few seconds): `python run_analysis.py`. The fragility table regenerates automatically. Sections 1 and 5–7 of this README are a hand-copied snapshot, so update them from `outputs/results.md`.
+4. **Re-run** (a few seconds): `python run_analysis.py`. The fragility table and `outputs/report.html` regenerate automatically. Sections 1 and 5–7 of this README are a hand-copied snapshot, so update them from `outputs/results.md`.
 
 ---
 
@@ -443,13 +445,15 @@ Accessed November 2026 unless noted. *(secondary — verify against original)* m
 
 **Setup:** `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
 
-**Run:** `python run_analysis.py` (add `--iterations 250000` for more precision, or `--assumptions alt.yaml --out outputs_alt` for a what-if). **Test:** `python -m pytest -q` (50 tests).
+**Run:** `python run_analysis.py` (add `--open` to open the HTML report when done, `--iterations 250000` for more precision, or `--assumptions alt.yaml --out outputs_alt` for a what-if). **Test:** `python -m pytest -q` (51 tests).
 
 | File | Purpose |
 |---|---|
 | `assumptions.yaml` | Every input, its range, rationale and citations |
 | `fair_model.py` | Simulation engine: card-brand logic (paths, thresholds, exclusions, relief tiers, disqualifier), cross-component probability rules, sensitivity scaling, citation checks |
 | `run_analysis.py` | Runs everything; writes CSVs, charts, `results.md` and the fragility table |
+| `outputs/report.html` | Interactive report: open in a browser (self-contained, no network requests) |
+| `report_html.py` | Builds `report.html` from the run's results (inline HTML/CSS/JS, data embedded as JSON) |
 | `outputs/results.md` | Full auto-generated results |
 | `outputs/card_brand_stats.csv` | Path mix, cards exposed, PFI and card-brand trigger probabilities, today and with the terminal control |
 | `outputs/fragility_terminal.csv` | Terminal ROSI under the remaining open questions |

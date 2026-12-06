@@ -406,3 +406,15 @@ def test_criterion_c_outcomes_order_and_encrypting_pos(cfg):
     # With no chain-wide path, the control avoids (almost) nothing under either outcome
     for r in rows.values():
         assert r["rosi_pos_already_encrypts"] == pytest.approx(-1.0, abs=0.02)
+
+
+def test_html_report_is_self_contained(tmp_path):
+    """run_analysis writes outputs/report.html with embedded data and no external requests."""
+    import re
+    from run_analysis import run
+    run(ROOT / "assumptions.yaml", tmp_path, 20_000)
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "/*__DATA__*/null" not in html                     # data was embedded
+    assert '"break_even"' in html and '"crit_c"' in html
+    assert not re.search(r'<(script|link|img)[^>]+(src|href)=["\']https?:', html)  # nothing loaded remotely
+    assert html.count("</script>") == 1                        # embedded JSON can't close the script tag

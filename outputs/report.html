@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Risk Report</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3f0; --surface-1: #fcfcfb; --surface-2: #f0efec; --border: #e4e3df;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #6f6e69;
+  --grid: #e4e3df; --axis: #c9c8c2;
+  --series-1: #2a78d6; --series-2: #eb6834; --baseline: #8d8c87;
+  --div-low: #2a78d6; --div-high: #e34948;
+  --good: #0ca30c; --good-text: #006300; --critical: #d03b3b; --critical-text: #b42c2c;
+  --band: rgba(42,120,214,.10); --accent-wash: rgba(42,120,214,.08);
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface-1: #1a1a19; --surface-2: #242422; --border: #2f2f2c;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
+    --grid: #2f2f2c; --axis: #4a4a46;
+    --series-1: #3987e5; --series-2: #d95926; --baseline: #8d8c87;
+    --div-low: #3987e5; --div-high: #e66767;
+    --good: #0ca30c; --good-text: #4cc24c; --critical: #d03b3b; --critical-text: #ef7a7a;
+    --band: rgba(57,135,229,.16); --accent-wash: rgba(57,135,229,.12);
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface-1: #1a1a19; --surface-2: #242422; --border: #2f2f2c;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
+  --grid: #2f2f2c; --axis: #4a4a46;
+  --series-1: #3987e5; --series-2: #d95926; --baseline: #8d8c87;
+  --div-low: #3987e5; --div-high: #e66767;
+  --good: #0ca30c; --good-text: #4cc24c; --critical: #d03b3b; --critical-text: #ef7a7a;
+  --band: rgba(57,135,229,.16); --accent-wash: rgba(57,135,229,.12);
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 19px; margin: 0 0 4px; font-weight: 620; }
+h3 { font-size: 15px; margin: 0 0 8px; font-weight: 620; }
+.sub { color: var(--text-secondary); margin: 0; }
+.card > .sub.small { margin-bottom: 14px; }
+.muted { color: var(--text-muted); }
+.small { font-size: 13px; }
+.theme-btn {
+  flex: none; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+  border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.theme-btn:hover { color: var(--text-primary); }
+.note {
+  background: var(--accent-wash); border-radius: 10px; padding: 10px 14px; margin: 0 0 24px;
+  color: var(--text-secondary); font-size: 14px;
+}
+section { margin-top: 36px; }
+.section-head { margin-bottom: 14px; }
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+  padding: 20px; box-shadow: var(--shadow); min-width: 0;
+}
+.grid { display: grid; gap: 16px; }
+.g-hero { grid-template-columns: 1.4fr 1fr 1fr; }
+.g-2 { grid-template-columns: 1fr 1fr; }
+.g-3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 860px) { .g-hero, .g-2, .g-3 { grid-template-columns: 1fr; } }
+.hero-label { color: var(--text-secondary); font-size: 14px; }
+.hero-value { font-size: 52px; font-weight: 650; line-height: 1.05; letter-spacing: -.02em; margin: 6px 0 8px; }
+.hero-after { color: var(--text-secondary); }
+.hero-after strong { color: var(--text-primary); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 640; line-height: 1.15; margin-top: 4px; }
+.tile .delta { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+.verdict { display: flex; flex-direction: column; gap: 10px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.status svg { width: 18px; height: 18px; flex: none; }
+.status.good { color: var(--good-text); } .status.bad { color: var(--critical-text); }
+.verdict .rosi { font-size: 30px; font-weight: 650; line-height: 1.1; }
+.verdict .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 13px; color: var(--text-secondary); }
+.verdict .kv span:nth-child(even) { color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.verdict p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+/* charts */
+.chart { position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-secondary); margin: 2px 0 10px; }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend .ln { width: 16px; height: 2px; border-radius: 2px; display: inline-block; }
+.legend .ln.dash { background: none !important; border-top: 2px dashed var(--baseline); height: 0; }
+.hbars { display: grid; gap: 10px; }
+.hrow { display: grid; grid-template-columns: minmax(110px, 30%) 1fr; gap: 12px; align-items: center; cursor: default; border-radius: 6px; padding: 2px 0; }
+.hrow:focus { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.hrow .name { font-size: 13px; color: var(--text-secondary); line-height: 1.3; }
+.hrow .bars { display: grid; gap: 4px; }
+.btrack { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar { height: 18px; border-radius: 0 4px 4px 0; min-width: 2px; transition: filter .12s; }
+.hrow:hover .bar, .hrow:focus .bar { filter: brightness(1.12); }
+.bval { font-size: 13px; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tornado .trow { display: grid; grid-template-columns: minmax(120px, 28%) 1fr; gap: 12px; align-items: center; padding: 4px 0; }
+.tornado .ttrack { position: relative; height: 22px; }
+.tornado .mid { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--axis); }
+.tornado .tb { position: absolute; top: 2px; height: 18px; }
+.tornado .tb.lo { border-radius: 4px 0 0 4px; background: var(--div-low); }
+.tornado .tb.hi { border-radius: 0 4px 4px 0; background: var(--div-high); }
+.tornado .tl { position: absolute; top: 2px; font-size: 12px; line-height: 18px; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tornado .trow:hover .tb { filter: brightness(1.12); }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; margin-bottom: 12px; }
+.seg button { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); font-weight: 600; box-shadow: var(--shadow); }
+svg text { font-family: inherit; }
+.axis-text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tooltip {
+  position: fixed; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .08s;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.14); font-size: 12px; color: var(--text-secondary); max-width: 280px;
+}
+.tooltip .tt-title { color: var(--text-primary); font-weight: 600; margin-bottom: 4px; }
+.tooltip .tt-row { display: flex; align-items: center; gap: 8px; }
+.tooltip .tt-row strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tooltip .tt-key { width: 12px; height: 2px; border-radius: 2px; flex: none; }
+/* tables */
+details.tv { margin-top: 14px; }
+details.tv > summary { cursor: pointer; color: var(--text-muted); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+@media (max-width: 600px) {
+  .tablewrap table { min-width: 560px; }
+  .tablewrap td:first-child, .tablewrap th:first-child { min-width: 180px; }
+  th, td { padding: 6px 6px; }
+  .tablewrap #effTable { min-width: 0; }
+  .tablewrap #effTable td:first-child, .tablewrap #effTable th:first-child { min-width: 0; }
+}
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; background: var(--surface-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.total td { font-weight: 640; }
+.pos { color: var(--good-text); } .neg { color: var(--critical-text); }
+.decision svg { display: block; width: 100%; height: auto; overflow: visible; }
+ul.plain { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 13px; }
+ul.plain code { font-size: 12px; }
+code { background: var(--surface-2); border-radius: 4px; padding: 1px 5px; }
+footer { margin-top: 40px; color: var(--text-muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Cyber risk in dollars</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+  </header>
+  <p class="note">Hypothetical, representative 5-store convenience chain, not a real client. Results are a FAIR Monte Carlo estimate built on cited sources and labelled analyst estimates; see the assumptions list at the bottom and <code>assumptions.yaml</code>.</p>
+
+  <div class="grid g-hero" id="heroRow"></div>
+
+  <section>
+    <div class="section-head"><h2>What to buy</h2><p class="sub small">Return on security investment (ROSI) = (loss avoided per year − cost per year) ÷ cost per year.</p></div>
+    <div class="grid g-3" id="verdicts"></div>
+  </section>
+
+  <section>
+    <div class="grid g-2">
+      <div class="card"><h3>Where the expected loss comes from</h3><p class="sub small">Average annual loss by scenario, today</p><div class="chart" id="aleChart"></div></div>
+      <div class="card"><h3>Loss avoided vs. cost, per year</h3><div class="chart" id="ctlChart"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h3>How bad could a year get?</h3>
+      <p class="sub small">Loss exceedance: the chance that a year's total loss reaches at least each amount. Down and to the left = smaller, rarer losses.</p>
+      <div class="seg" id="lecSeg" role="group" aria-label="Choose scenario"></div>
+      <div class="chart" id="lecChart"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>The Square terminal decision</h2><p class="sub small" id="squareSub"></p></div>
+    <div class="card decision">
+      <h3>Break-even share of chain-wide card breaches</h3>
+      <p class="sub small">The upgrade pays for itself only if at least this share of card breaches would hit every store at once (POS malware / back-office).</p>
+      <div id="decisionChart"></div>
+      <div class="tablewrap"><table id="critTable"></table></div>
+      <p class="muted small" style="margin:10px 0 0">Each Criterion C outcome applies with and without the upgrade. An acquirer-led investigation is costed at $0. Square is not a PCI-listed validated P2PE solution, so its effect on the chain-wide share is an analyst estimate and PCI scope reduction can't be assumed.</p>
+      <details class="tv"><summary>Other open questions (fragility)</summary><div class="tablewrap"><table id="fragTable"></table></div></details>
+      <details class="tv"><summary>Card-brand charge detail</summary><div class="tablewrap"><table id="cardTable"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>How sensitive is this?</h2></div>
+    <div class="grid g-2">
+      <div class="card"><h3>Judgment inputs halved or doubled</h3><p class="sub small">Combined expected loss per year; centre line = base case</p><div class="chart" id="tornado"></div></div>
+      <div class="card"><h3>Control effectiveness 50% lower / higher</h3><p class="sub small">ROSI if each control works half as well, as modelled, or 50% better</p><div class="tablewrap"><table id="effTable"></table></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Inputs</h2></div>
+    <div class="grid g-2">
+      <div class="card"><h3>Analyst estimates</h3><p class="sub small">Labelled judgment calls in the assumptions file</p><ul class="plain" id="estList"></ul></div>
+      <div class="card"><h3>Inputs without a citation</h3><ul class="plain" id="missList"></ul>
+        <h3 style="margin-top:16px">Scenario detail</h3><div class="tablewrap"><table id="scenTable"></table></div></div>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+<div class="tooltip" id="tt" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const DATA = {"meta": {"iterations": 100000, "seed": 20261119, "generated": "2026-12-05", "assumptions": "assumptions.yaml", "stores": 5}, "context": {"sales": 11225530, "gross_profit": 3966353.933333333, "margin": 0.35333333333333333, "margin_lo": 0.3, "margin_hi": 0.42, "outage_gp_per_day": 10866.723105022831, "outage_gp_per_day_lo": 9226.46301369863, "outage_gp_per_day_hi": 12917.048219178081, "txn_per_store_year": 291951.3654096229, "txn_per_store_day": 799.866754546912, "txn_chain_year": 1459756.8270481145}, "scenarios": [{"scenario": "Ransomware on back-office systems", "mean_loss_events_per_year": 0.0917711392063396, "prob_at_least_one_event": 0.0867, "avg_cost_per_event": 376802.2056070784, "p90_cost_per_event": 645771.6300441801, "ale": 34315.37686463663, "ale_std_error": 402.6163632589779, "median": 0.0, "p90": 0.0, "p95": 318913.94929934025, "p99": 663200.8775710351, "prob_any_loss": 0.0867, "max_simulated": 1750674.2849798864, "share_of_total_ale": 0.5694567826304009}, {"scenario": "POS card-data breach / skimming", "mean_loss_events_per_year": 0.06173333652413929, "prob_at_least_one_event": 0.05949, "avg_cost_per_event": 64962.27932373112, "p90_cost_per_event": 85736.25812030047, "ale": 4005.5741431012602, "ale_std_error": 71.76061003516534, "median": 0.0, "p90": 0.0, "p95": 36207.57090236723, "p99": 81530.3045687864, "prob_any_loss": 0.05949, "max_simulated": 1038711.3146055766, "share_of_total_ale": 0.066471697895547}, {"scenario": "Business email compromise / invoice fraud", "mean_loss_events_per_year": 0.28306517145340354, "prob_at_least_one_event": 0.24399, "avg_cost_per_event": 77287.72266137949, "p90_cost_per_event": 145189.30648321717, "ale": 21938.89295465918, "ale_std_error": 154.78052288427742, "median": 0.0, "p90": 91438.47590453892, "p95": 134026.27781210197, "p99": 214202.7298921564, "prob_any_loss": 0.24399, "max_simulated": 504227.9150538456, "share_of_total_ale": 0.3640715194740519}], "combined": {"scenario": "COMBINED (all three)", "mean_loss_events_per_year": 0.4365696471838824, "prob_at_least_one_event": 0.35142, "avg_cost_per_event": null, "p90_cost_per_event": null, "ale": 60259.84396239708, "ale_std_error": 437.0126918594366, "median": 0.0, "p90": 177742.89733511122, "p95": 352309.6637601093, "p99": 696287.5712274712, "prob_any_loss": 0.35142, "max_simulated": 1750674.2849798864, "share_of_total_ale": 1.0}, "breakdown": [{"scenario": "Ransomware on back-office systems", "component": "Total ransomware incident cost (all-in)", "avg_annual_loss": 34315.37686463663, "share_of_scenario_ale": 1.0}, {"scenario": "POS card-data breach / skimming", "component": "PFI forensic investigation", "avg_annual_loss": 1294.4694844017824, "share_of_scenario_ale": 0.3231670262879112}, {"scenario": "POS card-data breach / skimming", "component": "Processor / acquirer fines", "avg_annual_loss": 1184.8361938481391, "share_of_scenario_ale": 0.29579684497633496}, {"scenario": "POS card-data breach / skimming", "component": "Legal counsel", "avg_annual_loss": 1078.2813395460266, "share_of_scenario_ale": 0.2691952017423356}, {"scenario": "POS card-data breach / skimming", "component": "Card-brand charges (Visa GCAR / Mastercard ADC), only if thresholds are met", "avg_annual_loss": 447.98712530531185, "share_of_scenario_ale": 0.11184092699341823}, {"scenario": "Business email compromise / invoice fraud", "component": "Total BEC loss per incident (funds + response)", "avg_annual_loss": 21938.89295465918, "share_of_scenario_ale": 1.0}], "controls": [{"control": "Cloud / offline backups + tested restore (Backblaze Business Backup)", "scenario": "Ransomware on back-office systems", "cost_status": "provided", "upfront": 0, "amortization_years": 1, "annual": 594, "annualized_cost": 594.0, "ale_before": 34315.37686463663, "ale_after": 30276.918674007506, "risk_reduction_per_year": 4038.458190629124, "p95_before": 318913.94929934025, "p95_after": 280733.4324897635, "p99_before": 663200.8775710351, "p99_after": 583856.4597005363, "net_benefit_per_year": 3444.458190629124, "rosi": 5.798751162675293, "break_even_reduction": 0.017310024084629557}, {"control": "Square E2EE + tamper inspections", "scenario": "POS card-data breach / skimming", "cost_status": "provided", "upfront": 2990, "amortization_years": 4, "annual": 0, "annualized_cost": 747.5, "ale_before": 4005.5741431012602, "ale_after": 3682.4566194939516, "risk_reduction_per_year": 323.1175236073086, "p95_before": 36207.57090236723, "p95_after": 34940.285165994, "p99_before": 81530.3045687864, "p99_after": 80035.84160710503, "net_benefit_per_year": -424.3824763926914, "rosi": -0.5677357543714935, "break_even_reduction": 0.18661494539738027}, {"control": "Hardware-key MFA + payment-change callback verification", "scenario": "Business email compromise / invoice fraud", "cost_status": "provided", "upfront": 348, "amortization_years": 4, "annual": 320, "annualized_cost": 407.0, "ale_before": 21938.89295465918, "ale_after": 12240.05492393682, "risk_reduction_per_year": 9698.83803072236, "p95_before": 134026.27781210197, "p95_after": 97856.10165577938, "p99_before": 214202.7298921564, "p99_after": 174226.71962973164, "net_benefit_per_year": 9291.83803072236, "rosi": 22.83006887155371, "break_even_reduction": 0.018551528595410056}, {"control": "ALL CONTROLS TOGETHER", "scenario": "COMBINED (all three)", "cost_status": "provided", "upfront": null, "amortization_years": null, "annual": null, "annualized_cost": 1748.5, "ale_before": 60259.84396239708, "ale_after": 46199.430217438276, "risk_reduction_per_year": 14060.413744958802, "p95_before": 352309.6637601093, "p95_after": 301714.06527716015, "p99_before": 696287.5712274712, "p99_after": 606161.3884086405, "net_benefit_per_year": 12311.913744958802, "rosi": 7.041414781217502, "break_even_reduction": 0.029016006100033825}], "control_labels": {"Cloud / offline backups + tested restore (Backblaze Business Backup)": "backups", "Square E2EE + tamper inspections": "Square E2EE + tamper inspections", "Hardware-key MFA + payment-change callback verification": "MFA + callbacks"}, "sens": [{"input": "Ransomware frequency", "scenario": "Ransomware on back-office systems", "factor": 0.5, "scenario_ale_base": 34315.37686463663, "scenario_ale": 16859.565542178985, "combined_ale_base": 60259.84396239708, "combined_ale": 42804.032639939425, "combined_p95": 207409.09510077757, "control": "Cloud / offline backups + tested restore (Backblaze Business Backup)", "control_rosi": 2.344331100398651}, {"input": "Ransomware frequency", "scenario": "Ransomware on back-office systems", "factor": 2.0, "scenario_ale_base": 34315.37686463663, "scenario_ale": 69281.34441222544, "combined_ale_base": 60259.84396239708, "combined_ale": 95225.81150998588, "combined_p95": 534477.2911238594, "control": "Cloud / offline backups + tested restore (Backblaze Business Backup)", "control_rosi": 12.731406371839453}, {"input": "POS card-data breach frequency", "scenario": "POS card-data breach / skimming", "factor": 0.5, "scenario_ale_base": 4005.5741431012602, "scenario_ale": 2043.1084989225656, "combined_ale_base": 60259.84396239708, "combined_ale": 58297.37831821838, "combined_p95": 347501.22310745844, "control": "Square E2EE + tamper inspections", "control_rosi": -0.7492301404193116}, {"input": "POS card-data breach frequency", "scenario": "POS card-data breach / skimming", "factor": 2.0, "scenario_ale_base": 4005.5741431012602, "scenario_ale": 8164.065652477031, "combined_ale_base": 60259.84396239708, "combined_ale": 64418.33547177284, "combined_p95": 362434.3283529415, "control": "Square E2EE + tamper inspections", "control_rosi": -0.053178158546298836}, {"input": "Business email compromise frequency", "scenario": "Business email compromise / invoice fraud", "factor": 0.5, "scenario_ale_base": 21938.89295465918, "scenario_ale": 11070.482347055295, "combined_ale_base": 60259.84396239708, "combined_ale": 49391.43335479319, "combined_p95": 339127.25975206896, "control": "Hardware-key MFA + payment-change callback verification", "control_rosi": 11.26264650835479}, {"input": "Business email compromise frequency", "scenario": "Business email compromise / invoice fraud", "factor": 2.0, "scenario_ale_base": 21938.89295465918, "scenario_ale": 43883.00773594137, "combined_ale_base": 60259.84396239708, "combined_ale": 82203.95874367928, "combined_p95": 385113.8584843002, "control": "Hardware-key MFA + payment-change callback verification", "control_rosi": 47.20071402797617}, {"input": "POS card-data breach: non-chip share", "scenario": "POS card-data breach / skimming", "factor": 0.5, "scenario_ale_base": 4005.5741431012602, "scenario_ale": 4005.5741431012602, "combined_ale_base": 60259.84396239708, "combined_ale": 60259.84396239708, "combined_p95": 352309.6637601093, "control": "Square E2EE + tamper inspections", "control_rosi": -0.5677357543714935}, {"input": "POS card-data breach: non-chip share", "scenario": "POS card-data breach / skimming", "factor": 2.0, "scenario_ale_base": 4005.5741431012602, "scenario_ale": 4011.806295533266, "combined_ale_base": 60259.84396239708, "combined_ale": 60266.076114829084, "combined_p95": 352358.8450588589, "control": "Square E2EE + tamper inspections", "control_rosi": -0.5593984267032581}], "eff_sens": [{"control": "Cloud / offline backups + tested restore (Backblaze Business Backup)", "effectiveness_factor": 0.5, "loss_avoided_per_year": 2019.2290953145603, "share_of_scenario_ale_removed": 0.058843273185656214, "annualized_cost": 594.0, "rosi": 2.3993755813376434, "capped_at_100pct": false}, {"control": "Cloud / offline backups + tested restore (Backblaze Business Backup)", "effectiveness_factor": 1.0, "loss_avoided_per_year": 4038.458190629124, "share_of_scenario_ale_removed": 0.11768654637131254, "annualized_cost": 594.0, "rosi": 5.798751162675293, "capped_at_100pct": false}, {"control": "Cloud / offline backups + tested restore (Backblaze Business Backup)", "effectiveness_factor": 1.5, "loss_avoided_per_year": 6057.687285943688, "share_of_scenario_ale_removed": 0.17652981955696886, "annualized_cost": 594.0, "rosi": 9.198126744012942, "capped_at_100pct": false}, {"control": "Square E2EE + tamper inspections", "effectiveness_factor": 0.5, "loss_avoided_per_year": 145.1051238326827, "share_of_scenario_ale_removed": 0.03622579901125911, "annualized_cost": 747.5, "rosi": -0.8058794329997556, "capped_at_100pct": false}, {"control": "Square E2EE + tamper inspections", "effectiveness_factor": 1.0, "loss_avoided_per_year": 323.1175236073086, "share_of_scenario_ale_removed": 0.08066696859520352, "annualized_cost": 747.5, "rosi": -0.5677357543714935, "capped_at_100pct": false}, {"control": "Square E2EE + tamper inspections", "effectiveness_factor": 1.5, "loss_avoided_per_year": 446.31925769689633, "share_of_scenario_ale_removed": 0.11142454034101085, "annualized_cost": 747.5, "rosi": -0.4029173810074965, "capped_at_100pct": true}, {"control": "Hardware-key MFA + payment-change callback verification", "effectiveness_factor": 0.5, "loss_avoided_per_year": 4949.438511527736, "share_of_scenario_ale_removed": 0.22560110584233561, "annualized_cost": 407.0, "rosi": 11.160782583606231, "capped_at_100pct": false}, {"control": "Hardware-key MFA + payment-change callback verification", "effectiveness_factor": 1.0, "loss_avoided_per_year": 9698.83803072236, "share_of_scenario_ale_removed": 0.44208420410121974, "annualized_cost": 407.0, "rosi": 22.83006887155371, "capped_at_100pct": false}, {"control": "Hardware-key MFA + payment-change callback verification", "effectiveness_factor": 1.5, "loss_avoided_per_year": 14604.493999990249, "share_of_scenario_ale_removed": 0.665689651258756, "annualized_cost": 407.0, "rosi": 34.883277641253684, "capped_at_100pct": false}], "card": [{"case": "Today", "p_chain_wide_path": 0.2009406422315926, "cards_exposed_mean": 71610.88447439246, "p_pfi_forensics_required": 0.6915342199156665, "p_mastercard_threshold_met": 0.17223483619850793, "p_any_brand_charge_per_event": 0.016055789815115146, "p_any_charge_single_store": 0.0, "p_any_charge_chain_wide": 0.07990314769975787, "p_any_brand_charge_per_year": 0.00099, "avg_brand_charge_when_triggered": 452512.24778314325}, {"case": "With Square E2EE + tamper inspections", "p_chain_wide_path": 0.09892961401232565, "cards_exposed_mean": 55249.33360821182, "p_pfi_forensics_required": 0.6524489133960428, "p_mastercard_threshold_met": 0.08465780084333442, "p_any_brand_charge_per_event": 0.007135906584495621, "p_any_charge_single_store": 0.0, "p_any_charge_chain_wide": 0.07213114754098361, "p_any_brand_charge_per_year": 0.00044, "avg_brand_charge_when_triggered": 451378.9818688698}], "card_rows": [["Share of incidents on the chain-wide path", "p_chain_wide_path", "pct"], ["Cards exposed per incident (mean)", "cards_exposed_mean", "int"], ["Chance a PFI is required, per incident", "p_pfi_forensics_required", "pct"], ["Mastercard 50,000-account threshold met, per incident", "p_mastercard_threshold_met", "pct"], ["Chance any card-brand charge triggers, per incident", "p_any_brand_charge_per_event", "pct"], ["… for a single-store incident", "p_any_charge_single_store", "pct"], ["… for a chain-wide incident", "p_any_charge_chain_wide", "pct"], ["Chance any card-brand charge triggers, per year", "p_any_brand_charge_per_year", "pct2"], ["Average card-brand charge when triggered", "avg_brand_charge_when_triggered", "money"]], "fragility": [{"case": "As modelled", "group": "base", "control": "Square E2EE + tamper inspections", "scenario_ale": 4005.5741431012602, "combined_ale": 60259.84396239706, "p_brand_charge_per_event": 0.016055789815115146, "control_loss_avoided": 323.1175236073086, "annualized_cost": 747.5, "control_rosi": -0.5677357543714935}, {"case": "(b) Every incident single-store", "group": "b", "control": "Square E2EE + tamper inspections", "scenario_ale": 3411.601145500555, "combined_ale": 59665.87096479636, "p_brand_charge_per_event": 0.0, "control_loss_avoided": 0.0, "annualized_cost": 747.5, "control_rosi": -1.0}, {"case": "(b) Every incident chain-wide", "group": "b", "control": "Square E2EE + tamper inspections", "scenario_ale": 6679.5835131550475, "combined_ale": 62933.85333245085, "p_brand_charge_per_event": 0.09146934803762569, "control_loss_avoided": 1683.518887450723, "annualized_cost": 747.5, "control_rosi": 1.2521991805360844}, {"case": "(d) PFI always required (Criterion C never met)", "group": "d", "control": "Square E2EE + tamper inspections", "scenario_ale": 4577.215002214634, "combined_ale": 60831.48482151044, "p_brand_charge_per_event": 0.016055789815115146, "control_loss_avoided": 249.38037328300925, "annualized_cost": 747.5, "control_rosi": -0.6663807715277468}, {"case": "(d) Criterion C met today, lost after switching to Square", "group": "d", "control": "Square E2EE + tamper inspections", "scenario_ale": 4005.5741431012602, "combined_ale": 60259.84396239706, "p_brand_charge_per_event": 0.016055789815115146, "control_loss_avoided": -322.2604858303648, "annualized_cost": 747.5, "control_rosi": -1.4311177067964747}], "break_even": {"control": "Square E2EE + tamper inspections", "modelled_chain_wide_share": 0.2, "annualized_cost": 747.5, "rosi_all_single_store": -1.0, "rosi_all_chain_wide": 1.2521991805360844, "break_even_chain_wide_share": 0.446044921875}, "crit_c": [{"criterion_c_outcome": "As modelled: PFI required 30%–70% of the time when eligible", "control": "Square E2EE + tamper inspections", "status_quo_chain_wide_share": 0.2, "rosi_status_quo": -0.5677357543714935, "loss_avoided_status_quo": 323.1175236073086, "rosi_pos_already_encrypts": -1.0, "loss_avoided_pos_already_encrypts": 0.0, "break_even_chain_wide_share": 0.446044921875, "annualized_cost": 747.5}, {"criterion_c_outcome": "Criterion C met: acquirer-led investigation when eligible (no PFI)", "control": "Square E2EE + tamper inspections", "status_quo_chain_wide_share": 0.2, "rosi_status_quo": -0.465927968587499, "loss_avoided_status_quo": 399.2188434808445, "rosi_pos_already_encrypts": -1.0, "loss_avoided_pos_already_encrypts": 0.0, "break_even_chain_wide_share": 0.368896484375, "annualized_cost": 747.5}, {"criterion_c_outcome": "Criterion C not met: full PFI every time", "control": "Square E2EE + tamper inspections", "status_quo_chain_wide_share": 0.2, "rosi_status_quo": -0.6663807715277468, "loss_avoided_status_quo": 249.38037328300925, "rosi_pos_already_encrypts": -1.0, "loss_avoided_pos_already_encrypts": 0.0, "break_even_chain_wide_share": 0.559814453125, "annualized_cost": 747.5}], "missing": [], "estimates": ["business_profile.in_store_gross_margin", "ransomware.lef", "pos_breach.lef", "pos_breach.loss.pfi_forensics.probability_rule", "pos_breach.loss.legal_counsel", "pos_breach.loss.card_brand_charges.factors.chain_wide_probability", "pos_breach.loss.card_brand_charges.factors.hybrid_terminal_share", "pos_breach.loss.card_brand_charges.factors.relief_disqualified_probability", "pos_breach.loss.card_brand_charges.factors.mag_stripe_only_share", "pos_breach.loss.card_brand_charges.factors.card_share", "pos_breach.loss.card_brand_charges.factors.days_undetected", "pos_breach.loss.card_brand_charges.factors.unique_card_factor", "pos_breach.loss.card_brand_charges.factors.non_chip_share", "pos_breach.loss.card_brand_charges.brand_rules.visa", "pos_breach.loss.card_brand_charges.brand_rules.mastercard", "bec.lef", "controls.offline_backups.effect -> loss.total_incident_cost.backups_compromised", "controls.emv_terminals.effect -> loss.card_brand_charges.factors.chain_wide_probability", "controls.mfa_callbacks.cost", "controls.mfa_callbacks.effect -> lef.bec_ato_share"], "lec": [{"key": "combined", "label": "All three scenarios", "after_label": "With all three controls", "x": [1000, 1045, 1091, 1140, 1191, 1244, 1300, 1358, 1418, 1482, 1548, 1617, 1689, 1764, 1843, 1926, 2012, 2101, 2195, 2293, 2396, 2503, 2614, 2731, 2853, 2980, 3113, 3252, 3398, 3549, 3708, 3873, 4046, 4227, 4416, 4613, 4819, 5034, 5259, 5494, 5739, 5995, 6263, 6543, 6835, 7140, 7459, 7792, 8140, 8503, 8883, 9279, 9694, 10126, 10579, 11051, 11544, 12060, 12598, 13161, 13748, 14362, 15003, 15673, 16373, 17104, 17868, 18666, 19499, 20370, 21279, 22230, 23222, 24259, 25342, 26474, 27656, 28890, 30180, 31528, 32936, 34406, 35943, 37547, 39224, 40975, 42805, 44716, 46713, 48798, 50977, 53253, 55631, 58115, 60710, 63421, 66252, 69210, 72301, 75529, 78901, 82424, 86105, 89949, 93965, 98161, 102544, 107122, 111905, 116902, 122122, 127574, 133271, 139221, 145437, 151931, 158715, 165802, 173205, 180938, 189017, 197457, 206273, 215483, 225105, 235156, 245655, 256624, 268082, 280052, 292556, 305619, 319265, 333520, 348412, 363969, 380220, 397197, 414931, 433458, 452812, 473030, 494151, 516215, 539264, 563342, 588495, 614772, 642221, 670897, 700852, 732145, 764836, 798986, 834660, 871928, 910860, 951530, 994016, 1038398], "today": [0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35142, 0.35141, 0.35134, 0.3512, 0.35106, 0.35096, 0.35082, 0.35066, 0.35046, 0.35018, 0.34994, 0.34968, 0.3494, 0.34899, 0.34868, 0.34843, 0.34812, 0.34776, 0.34731, 0.34684, 0.34639, 0.34571, 0.34513, 0.34448, 0.34377, 0.34302, 0.34199, 0.34108, 0.34007, 0.33899, 0.33803, 0.3367, 0.33544, 0.33399, 0.33244, 0.3308, 0.32897, 0.32707, 0.32479, 0.32255, 0.32022, 0.31753, 0.31477, 0.31173, 0.30868, 0.3054, 0.30195, 0.29801, 0.29441, 0.29, 0.28589, 0.28113, 0.27628, 0.27127, 0.26622, 0.26102, 0.25517, 0.24912, 0.24354, 0.23723, 0.23068, 0.22356, 0.21677, 0.20959, 0.20284, 0.19563, 0.18944, 0.18295, 0.1769, 0.17063, 0.16411, 0.15825, 0.15231, 0.14646, 0.14068, 0.13449, 0.12877, 0.12298, 0.11752, 0.11207, 0.10768, 0.10266, 0.09825, 0.09402, 0.08978, 0.08584, 0.08259, 0.07925, 0.07577, 0.07273, 0.06994, 0.06738, 0.06461, 0.0617, 0.05893, 0.05627, 0.05358, 0.0506, 0.04783, 0.04522, 0.04231, 0.03964, 0.03693, 0.03418, 0.03135, 0.02853, 0.02607, 0.02348, 0.02084, 0.01811, 0.01565, 0.01377, 0.01164, 0.00977, 0.00798, 0.00659, 0.00529, 0.0042, 0.00312, 0.00238, 0.00179, 0.00138, 0.001], "after": [0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26574, 0.26573, 0.26572, 0.26564, 0.26557, 0.2655, 0.26541, 0.26529, 0.26518, 0.26503, 0.26487, 0.26466, 0.26452, 0.26426, 0.26408, 0.26399, 0.2638, 0.26356, 0.26325, 0.26296, 0.26263, 0.26221, 0.26179, 0.26135, 0.26092, 0.26032, 0.25972, 0.25912, 0.2584, 0.25768, 0.25698, 0.25615, 0.25531, 0.25425, 0.25311, 0.25191, 0.25058, 0.24929, 0.2477, 0.246, 0.24424, 0.24231, 0.2401, 0.23774, 0.23567, 0.2332, 0.23061, 0.22738, 0.2246, 0.22134, 0.21799, 0.2144, 0.21027, 0.2066, 0.20239, 0.19846, 0.19379, 0.18945, 0.18487, 0.18018, 0.17468, 0.16944, 0.16472, 0.1591, 0.15416, 0.14908, 0.14445, 0.14003, 0.13589, 0.1314, 0.12717, 0.12336, 0.11921, 0.11517, 0.11089, 0.10686, 0.10293, 0.099, 0.09507, 0.09124, 0.08789, 0.08469, 0.08152, 0.07833, 0.07523, 0.07245, 0.06988, 0.06718, 0.06452, 0.06223, 0.05977, 0.05714, 0.0545, 0.05213, 0.04918, 0.04649, 0.04373, 0.04109, 0.03859, 0.03583, 0.03293, 0.03022, 0.02764, 0.02518, 0.02277, 0.02023, 0.01772, 0.01524, 0.01343, 0.01123, 0.00939, 0.00775, 0.0064, 0.00511, 0.00402, 0.00295, 0.00236, 0.0017, 0.00127, 0.00092, 0.0006, 0.00041, 0.00028]}, {"key": "offline_backups", "label": "Ransomware on back-office systems", "after_label": "With backups", "x": [1000, 1044, 1090, 1139, 1189, 1242, 1297, 1354, 1414, 1477, 1542, 1610, 1681, 1756, 1834, 1915, 1999, 2088, 2180, 2277, 2378, 2483, 2593, 2708, 2827, 2952, 3083, 3220, 3362, 3511, 3666, 3829, 3998, 4175, 4360, 4553, 4754, 4965, 5184, 5414, 5653, 5904, 6165, 6438, 6723, 7020, 7331, 7655, 7994, 8348, 8717, 9103, 9506, 9927, 10366, 10825, 11304, 11804, 12326, 12872, 13442, 14037, 14658, 15306, 15984, 16691, 17430, 18201, 19007, 19848, 20727, 21644, 22602, 23602, 24647, 25737, 26877, 28066, 29308, 30605, 31960, 33374, 34851, 36394, 38004, 39686, 41443, 43277, 45192, 47192, 49281, 51462, 53740, 56118, 58602, 61195, 63904, 66732, 69685, 72769, 75990, 79353, 82865, 86532, 90362, 94361, 98537, 102898, 107452, 112208, 117174, 122360, 127775, 133430, 139335, 145502, 151941, 158666, 165688, 173021, 180678, 188675, 197025, 205745, 214850, 224359, 234289, 244658, 255486, 266793, 278600, 290930, 303806, 317252, 331293, 345955, 361266, 377255, 393951, 411386, 429593, 448606, 468460, 489193, 510843, 533451, 557061, 581715, 607460, 634344, 662419, 691736, 722350, 754320, 787704, 822565, 858970, 896986, 936684, 978139], "today": [0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.08659, 0.08648, 0.08633, 0.08605, 0.08576, 0.08541, 0.08506, 0.08455, 0.08401, 0.08344, 0.08281, 0.08207, 0.08131, 0.08057, 0.0796, 0.0786, 0.0775, 0.07636, 0.07522, 0.0738, 0.07254, 0.07118, 0.06971, 0.06831, 0.06657, 0.06488, 0.06317, 0.06128, 0.0594, 0.05742, 0.05511, 0.05272, 0.05028, 0.04781, 0.04523, 0.04269, 0.04011, 0.03758, 0.03506, 0.03266, 0.03016, 0.02765, 0.02526, 0.02301, 0.02076, 0.01839, 0.01588, 0.01372, 0.01182, 0.01007, 0.00839, 0.00686, 0.0055, 0.0043, 0.00327, 0.00253, 0.00195, 0.00139, 0.001], "after": [0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.0867, 0.08669, 0.08659, 0.08645, 0.0863, 0.08607, 0.08577, 0.08545, 0.08506, 0.08464, 0.0841, 0.08358, 0.08293, 0.08221, 0.0814, 0.08056, 0.07967, 0.07858, 0.0776, 0.07649, 0.0753, 0.07388, 0.07269, 0.07136, 0.06987, 0.06834, 0.06671, 0.06505, 0.06329, 0.06151, 0.05956, 0.05762, 0.05534, 0.05285, 0.0504, 0.04819, 0.04563, 0.04293, 0.04025, 0.03783, 0.03542, 0.03301, 0.03054, 0.02774, 0.02561, 0.02309, 0.02102, 0.0186, 0.01632, 0.01397, 0.01208, 0.01017, 0.00849, 0.00698, 0.00575, 0.00453, 0.00343, 0.00264, 0.00203, 0.00141, 0.00103, 0.00075, 0.00051, 0.00035]}, {"key": "emv_terminals", "label": "POS card-data breach / skimming", "after_label": "With Square E2EE + tamper inspections", "x": [1000, 1033, 1068, 1103, 1140, 1178, 1217, 1257, 1299, 1342, 1387, 1433, 1481, 1530, 1581, 1634, 1688, 1744, 1802, 1862, 1924, 1988, 2054, 2122, 2193, 2266, 2341, 2419, 2499, 2583, 2668, 2757, 2849, 2944, 3042, 3143, 3247, 3355, 3467, 3582, 3701, 3824, 3951, 4083, 4219, 4359, 4504, 4654, 4809, 4968, 5134, 5304, 5481, 5663, 5851, 6046, 6247, 6455, 6670, 6891, 7121, 7357, 7602, 7855, 8116, 8386, 8665, 8953, 9251, 9559, 9876, 10205, 10544, 10895, 11257, 11632, 12019, 12418, 12831, 13258, 13699, 14155, 14625, 15112, 15614, 16134, 16670, 17225, 17797, 18389, 19001, 19633, 20286, 20960, 21657, 22378, 23122, 23891, 24686, 25506, 26355, 27231, 28137, 29073, 30040, 31039, 32071, 33137, 34240, 35378, 36555, 37771, 39027, 40325, 41666, 43051, 44483, 45963, 47491, 49071, 50703, 52389, 54131, 55932, 57792, 59714, 61700, 63752, 65872, 68063, 70326, 72665, 75082, 77579, 80159, 82825, 85579, 88425, 91366, 94405, 97545, 100789, 104141, 107604, 111183, 114880, 118701, 122649, 126728, 130942, 135297, 139797, 144446, 149250, 154214, 159343, 164642, 170117, 175775, 181621], "today": [0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05948, 0.05948, 0.05948, 0.05948, 0.05946, 0.05944, 0.05943, 0.0594, 0.05937, 0.05934, 0.05929, 0.05925, 0.05921, 0.05914, 0.0591, 0.05894, 0.05878, 0.05859, 0.05838, 0.05816, 0.05794, 0.05759, 0.05724, 0.05688, 0.05636, 0.05597, 0.05557, 0.05506, 0.05435, 0.05371, 0.05287, 0.05213, 0.05142, 0.05064, 0.04959, 0.04865, 0.0476, 0.04654, 0.04539, 0.04434, 0.04314, 0.04185, 0.0404, 0.03898, 0.0375, 0.03602, 0.0342, 0.03259, 0.03069, 0.02899, 0.02711, 0.02521, 0.02291, 0.02077, 0.0185, 0.01659, 0.01476, 0.01259, 0.0108, 0.00931, 0.00774, 0.00646, 0.00531, 0.00453, 0.0039, 0.0033, 0.00294, 0.00262, 0.00241, 0.0022, 0.00208, 0.00194, 0.00181, 0.00164, 0.00156, 0.00147, 0.00134, 0.00126, 0.00119, 0.00111, 0.00108, 0.00106, 0.00104, 0.001], "after": [0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05949, 0.05948, 0.05948, 0.05948, 0.05948, 0.05946, 0.05944, 0.05941, 0.05938, 0.05933, 0.0593, 0.05924, 0.05919, 0.05915, 0.05906, 0.05901, 0.05883, 0.05865, 0.05845, 0.05822, 0.05797, 0.05772, 0.05734, 0.05696, 0.05656, 0.056, 0.05558, 0.05513, 0.05458, 0.0538, 0.05309, 0.0522, 0.05133, 0.05056, 0.04967, 0.0485, 0.04748, 0.04631, 0.0452, 0.04398, 0.04281, 0.0415, 0.04013, 0.03859, 0.03714, 0.03567, 0.03415, 0.03237, 0.03079, 0.02892, 0.02732, 0.02556, 0.02369, 0.02149, 0.01942, 0.01724, 0.01546, 0.01372, 0.01161, 0.00992, 0.0085, 0.00697, 0.00576, 0.00464, 0.00386, 0.00324, 0.00266, 0.00232, 0.00201, 0.00179, 0.00157, 0.00145, 0.00131, 0.0012, 0.00102, 0.00095, 0.00086, 0.00074, 0.00067, 0.0006, 0.00053, 0.0005, 0.00049, 0.00047, 0.00045]}, {"key": "mfa_callbacks", "label": "Business email compromise / invoice fraud", "after_label": "With MFA + callbacks", "x": [1000, 1037, 1075, 1115, 1157, 1199, 1244, 1290, 1338, 1387, 1438, 1492, 1547, 1604, 1664, 1725, 1789, 1855, 1924, 1995, 2069, 2146, 2225, 2307, 2393, 2481, 2573, 2669, 2767, 2870, 2976, 3086, 3201, 3319, 3442, 3569, 3701, 3838, 3981, 4128, 4281, 4439, 4604, 4774, 4951, 5134, 5324, 5521, 5726, 5938, 6158, 6385, 6622, 6867, 7121, 7385, 7658, 7942, 8236, 8541, 8857, 9185, 9525, 9878, 10243, 10623, 11016, 11424, 11847, 12285, 12740, 13212, 13701, 14208, 14734, 15280, 15845, 16432, 17040, 17671, 18325, 19004, 19707, 20437, 21193, 21978, 22792, 23636, 24511, 25418, 26359, 27335, 28347, 29396, 30485, 31613, 32784, 33998, 35256, 36562, 37915, 39319, 40774, 42284, 43850, 45473, 47156, 48902, 50713, 52590, 54537, 56556, 58650, 60822, 63073, 65408, 67830, 70341, 72945, 75646, 78447, 81351, 84363, 87486, 90725, 94084, 97567, 101179, 104925, 108810, 112838, 117016, 121348, 125840, 130499, 135331, 140341, 145537, 150925, 156513, 162307, 168316, 174547, 181010, 187711, 194660, 201867, 209341, 217091, 225128, 233463, 242107, 251070, 260365, 270004, 280001, 290367, 301117, 312265, 323826], "today": [0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24399, 0.24397, 0.24389, 0.24377, 0.24361, 0.24355, 0.24345, 0.24332, 0.24314, 0.24289, 0.24265, 0.24238, 0.24216, 0.2418, 0.24152, 0.2411, 0.24077, 0.24052, 0.24026, 0.23993, 0.23959, 0.23914, 0.23874, 0.23827, 0.23775, 0.23714, 0.2365, 0.23587, 0.23521, 0.23446, 0.23358, 0.23255, 0.23178, 0.23087, 0.22989, 0.22894, 0.22796, 0.22674, 0.22567, 0.22444, 0.22298, 0.22168, 0.22029, 0.21871, 0.21716, 0.21547, 0.21371, 0.2119, 0.20996, 0.208, 0.20595, 0.20385, 0.20162, 0.19927, 0.1969, 0.19439, 0.19145, 0.18903, 0.1859, 0.18293, 0.17979, 0.17654, 0.17305, 0.16952, 0.16615, 0.16246, 0.15873, 0.15476, 0.15083, 0.14711, 0.14316, 0.13864, 0.13466, 0.12975, 0.12498, 0.12006, 0.11529, 0.11056, 0.10569, 0.10107, 0.09617, 0.09159, 0.08688, 0.08163, 0.07662, 0.07199, 0.06746, 0.06263, 0.058, 0.05368, 0.04883, 0.04458, 0.04033, 0.03623, 0.03235, 0.02909, 0.02629, 0.02296, 0.0202, 0.01751, 0.01508, 0.01293, 0.01099, 0.00952, 0.00802, 0.00661, 0.00548, 0.00465, 0.00392, 0.00323, 0.00258, 0.00202, 0.00157, 0.00124, 0.001], "after": [0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14483, 0.14481, 0.14479, 0.1447, 0.14461, 0.14459, 0.14451, 0.14442, 0.14428, 0.14416, 0.14401, 0.14389, 0.14374, 0.14353, 0.14336, 0.14309, 0.14293, 0.14282, 0.1427, 0.1425, 0.14226, 0.14195, 0.14172, 0.14136, 0.14102, 0.14058, 0.14015, 0.13975, 0.13935, 0.13888, 0.13835, 0.13777, 0.13718, 0.13657, 0.13593, 0.13535, 0.13472, 0.13407, 0.13341, 0.13271, 0.13168, 0.13087, 0.12994, 0.12911, 0.12832, 0.12737, 0.12621, 0.12496, 0.12369, 0.12253, 0.12117, 0.11981, 0.1186, 0.11737, 0.1159, 0.11433, 0.11239, 0.11086, 0.10886, 0.10709, 0.10502, 0.103, 0.10059, 0.09843, 0.0961, 0.09383, 0.09149, 0.08884, 0.08664, 0.08403, 0.08176, 0.07876, 0.07644, 0.07359, 0.07089, 0.06795, 0.06493, 0.062, 0.05915, 0.05622, 0.05318, 0.05021, 0.04734, 0.04426, 0.04142, 0.03862, 0.03593, 0.03301, 0.03011, 0.02759, 0.02497, 0.02232, 0.01991, 0.01753, 0.01533, 0.01327, 0.01153, 0.00991, 0.00835, 0.00699, 0.0058, 0.00486, 0.00387, 0.00316, 0.00247, 0.00194, 0.00157, 0.0013, 0.00112, 0.0009, 0.00073, 0.00057, 0.00042, 0.00033, 0.00027]}]};
+
+/* ---------- helpers ---------- */
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
+  }
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    // theme colours go through CSS so they follow light/dark switches without a redraw
+    if (typeof v === "string" && v.startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v);
+  }
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const isNum = (v) => typeof v === "number" && isFinite(v);
+function money(v, compact) {
+  if (!isNum(v)) return "–";
+  const a = Math.abs(v), s = v < 0 ? "−" : "";
+  if (compact && a >= 1e6) return s + "$" + (a / 1e6).toFixed(a >= 1e7 ? 0 : 2).replace(/\.?0+$/, "") + "M";
+  if (compact && a >= 1e4) return s + "$" + (a / 1e3).toFixed(0) + "K";
+  return s + "$" + Math.round(a).toLocaleString("en-US");
+}
+function pct(v, d = 1) { return isNum(v) ? (v * 100).toFixed(d) + "%" : "–"; }
+function rosiTxt(v) { return isNum(v) ? (v < 0 ? "−" : "") + Math.round(Math.abs(v) * 100).toLocaleString("en-US") + "%" : "–"; }
+function short(label) {
+  const s = (DATA.control_labels && DATA.control_labels[label]) || label;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function scenShort(label) { return label.split(" on ")[0].split(" /")[0]; }
+
+/* ---------- tooltip ---------- */
+const tt = $("tt");
+function showTip(evt, title, rows) {
+  tt.replaceChildren();
+  if (title) tt.appendChild(el("div", { class: "tt-title" }, title));
+  for (const r of rows) {
+    const row = el("div", { class: "tt-row" });
+    if (r.color) row.appendChild(el("span", { class: "tt-key", style: "background:" + r.color }));
+    row.appendChild(el("strong", null, r.value));
+    row.appendChild(el("span", null, r.label));
+    tt.appendChild(row);
+  }
+  let x, y;
+  if (evt && "clientX" in evt && evt.clientX) { x = evt.clientX; y = evt.clientY; }
+  else { const b = evt.target.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top; }
+  tt.style.opacity = "1";
+  const w = tt.offsetWidth, h = tt.offsetHeight;
+  let left = x + 14, top = y - h - 10;
+  if (left + w > window.innerWidth - 8) left = x - w - 14;
+  if (left < 8) left = 8;
+  if (top < 8) top = y + 16;
+  tt.style.left = left + "px"; tt.style.top = top + "px";
+}
+function hideTip() { tt.style.opacity = "0"; }
+function hoverable(node, fn) {
+  node.tabIndex = 0;
+  node.addEventListener("pointermove", (e) => fn(e));
+  node.addEventListener("focus", (e) => fn(e));
+  node.addEventListener("pointerleave", hideTip);
+  node.addEventListener("blur", hideTip);
+}
+
+function table(node, head, body, opts = {}) {
+  node.replaceChildren();
+  const thead = el("thead"), tr = el("tr");
+  head.forEach((h, i) => tr.appendChild(el("th", { class: opts.num && opts.num.includes(i) ? "num" : "" }, h)));
+  thead.appendChild(tr); node.appendChild(thead);
+  const tb = el("tbody");
+  for (const row of body) {
+    const r = el("tr", row.total ? { class: "total" } : null);
+    row.cells.forEach((c, i) => {
+      const td = el("td", { class: opts.num && opts.num.includes(i) ? "num" : "" });
+      if (c && typeof c === "object") { td.textContent = c.text; if (c.cls) td.classList.add(c.cls); }
+      else td.textContent = c;
+      r.appendChild(td);
+    });
+    tb.appendChild(r);
+  }
+  node.appendChild(tb);
+}
+function tableView(parent, head, body, num) {
+  const d = el("details", { class: "tv" });
+  d.appendChild(el("summary", null, "Show as table"));
+  const w = el("div", { class: "tablewrap" }), t = el("table");
+  w.appendChild(t); d.appendChild(w); parent.appendChild(d);
+  table(t, head, body, { num });
+}
+
+/* ---------- header & hero ---------- */
+const M = DATA.meta, C = DATA.combined;
+const ctlRows = DATA.controls.filter((r) => !r.control.startsWith("ALL"));
+const allCtl = DATA.controls.find((r) => r.control.startsWith("ALL"));
+$("subtitle").textContent = `FAIR Monte Carlo · ${M.iterations.toLocaleString("en-US")} simulated years per scenario · seed ${M.seed} · generated ${M.generated}`;
+
+(function hero() {
+  const row = $("heroRow");
+  const h = el("div", { class: "card" });
+  h.appendChild(el("div", { class: "hero-label" }, "Expected cyber loss per year, today"));
+  h.appendChild(el("div", { class: "hero-value" }, money(C.ale)));
+  const after = el("div", { class: "hero-after" });
+  after.append("With all three controls: ");
+  after.appendChild(el("strong", null, money(allCtl.ale_after)));
+  after.append(` (−${money(allCtl.risk_reduction_per_year)} a year for ${money(allCtl.annualized_cost)})`);
+  h.appendChild(after);
+  if (DATA.context) h.appendChild(el("p", { class: "muted small", style: "margin:10px 0 0" },
+    `About ${pct(C.ale / DATA.context.sales)} of in-store sales (${money(DATA.context.sales, true)}/yr) and ${pct(C.ale / DATA.context.gross_profit)} of gross profit.`));
+  row.appendChild(h);
+  const tiles = [
+    ["Chance of at least one incident a year", pct(C.prob_at_least_one_event, 0), null],
+    ["A bad year (1 in 20)", money(C.p95, true), `→ ${money(allCtl.p95_after, true)} with controls`],
+    ["A very bad year (1 in 100)", money(C.p99, true), `→ ${money(allCtl.p99_after, true)} with controls`],
+    ["ROSI, all three controls", rosiTxt(allCtl.rosi), `${money(allCtl.annualized_cost)} per year`],
+  ];
+  const wrap = el("div", { class: "tiles" });
+  for (const [l, v, d] of tiles) {
+    const t = el("div", { class: "card tile" });
+    t.appendChild(el("div", { class: "label" }, l));
+    t.appendChild(el("div", { class: "value" }, v));
+    if (d) t.appendChild(el("div", { class: "delta" }, d));
+    wrap.appendChild(t);
+  }
+  const holder = el("div", { style: "grid-column: span 2; min-width:0" });
+  holder.appendChild(wrap);
+  row.appendChild(holder);
+  if (window.matchMedia("(max-width: 860px)").matches) holder.style.gridColumn = "auto";
+})();
+
+/* ---------- verdict cards ---------- */
+const ICON_OK = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M7 7l6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+(function verdicts() {
+  const box = $("verdicts");
+  for (const r of ctlRows) {
+    const good = r.rosi > 0;
+    const c = el("div", { class: "card verdict" });
+    const st = el("div", { class: "status " + (good ? "good" : "bad") });
+    st.innerHTML = good ? ICON_OK : ICON_NO;  // static icon markup only
+    st.appendChild(el("span", null, good ? "Pays for itself" : "Doesn't pay for itself"));
+    c.appendChild(st);
+    c.appendChild(el("h3", { style: "margin:0" }, short(r.control)));
+    const ro = el("div");
+    ro.appendChild(el("span", { class: "rosi" }, rosiTxt(r.rosi)));
+    ro.appendChild(el("span", { class: "muted small" }, " ROSI"));
+    c.appendChild(ro);
+    const kv = el("div", { class: "kv" });
+    [["Loss avoided / yr", money(r.risk_reduction_per_year)], ["Cost / yr", money(r.annualized_cost)],
+     ["Expected loss", `${money(r.ale_before, true)} → ${money(r.ale_after, true)}`],
+     ["Must remove to break even", pct(r.break_even_reduction)]].forEach(([k, v]) => {
+      kv.appendChild(el("span", null, k)); kv.appendChild(el("span", null, v));
+    });
+    c.appendChild(kv);
+    c.appendChild(el("p", null, scenShort(r.scenario)));
+    box.appendChild(c);
+  }
+})();
+
+/* ---------- horizontal bar charts (HTML) ---------- */
+function hbars(node, items, series, valueFmt) {
+  node.replaceChildren();
+  if (series.length > 1) {
+    const lg = el("div", { class: "legend" });
+    for (const s of series) {
+      const k = el("span", { class: "key" });
+      k.appendChild(el("span", { class: "sw", style: "background:var(" + s.color + ")" }));
+      k.appendChild(el("span", null, s.label));
+      lg.appendChild(k);
+    }
+    node.appendChild(lg);
+  }
+  const max = Math.max(...items.flatMap((it) => series.map((s) => it[s.key] || 0)));
+  const box = el("div", { class: "hbars" });
+  for (const it of items) {
+    const row = el("div", { class: "hrow", "aria-label": it.label });
+    row.appendChild(el("div", { class: "name" }, it.label));
+    const bars = el("div", { class: "bars" });
+    for (const s of series) {
+      const tr = el("div", { class: "btrack" });
+      const w = max > 0 ? Math.max(0.4, 100 * (it[s.key] || 0) / max) : 0;
+      tr.appendChild(el("div", { class: "bar", style: `width:calc((100% - 96px) * ${(w / 100).toFixed(4)});background:var(${s.color})` }));
+      tr.appendChild(el("span", { class: "bval" }, valueFmt(it[s.key], it, s)));
+      bars.appendChild(tr);
+    }
+    row.appendChild(bars);
+    hoverable(row, (e) => showTip(e, it.label, it.tip));
+    box.appendChild(row);
+  }
+  node.appendChild(box);
+}
+
+(function aleChart() {
+  const items = DATA.scenarios.map((s) => ({
+    label: scenShort(s.scenario), ale: s.ale,
+    tip: [
+      { value: money(s.ale), label: "expected loss / yr" },
+      { value: pct(s.share_of_total_ale), label: "of total" },
+      { value: pct(s.prob_at_least_one_event), label: "chance of ≥1 incident / yr" },
+      { value: money(s.avg_cost_per_event), label: "average cost per incident" },
+      { value: money(s.p95), label: "1-in-20 year" },
+    ],
+  }));
+  hbars($("aleChart"), items, [{ key: "ale", label: "Expected loss", color: "--series-1" }],
+    (v, it) => `${money(v)} · ${pct(v / C.ale, 0)}`);
+  tableView($("aleChart"), ["Scenario", "Expected loss / yr", "Share", "P(≥1 / yr)", "Avg per incident", "1-in-20", "1-in-100"],
+    DATA.scenarios.map((s) => ({ cells: [scenShort(s.scenario), money(s.ale), pct(s.share_of_total_ale), pct(s.prob_at_least_one_event), money(s.avg_cost_per_event), money(s.p95), money(s.p99)] }))
+      .concat([{ total: true, cells: ["All three", money(C.ale), "100%", pct(C.prob_at_least_one_event), "", money(C.p95), money(C.p99)] }]),
+    [1, 2, 3, 4, 5, 6]);
+})();
+
+(function ctlChart() {
+  const items = ctlRows.map((r) => ({
+    label: short(r.control), avoided: r.risk_reduction_per_year, cost: r.annualized_cost,
+    tip: [
+      { value: money(r.risk_reduction_per_year), label: "loss avoided / yr", color: "var(--series-1)" },
+      { value: money(r.annualized_cost), label: "cost / yr", color: "var(--series-2)" },
+      { value: rosiTxt(r.rosi), label: "ROSI" },
+    ],
+  }));
+  hbars($("ctlChart"), items, [
+    { key: "avoided", label: "Loss avoided / yr", color: "--series-1" },
+    { key: "cost", label: "Cost / yr", color: "--series-2" },
+  ], (v) => money(v));
+  tableView($("ctlChart"), ["Control", "Loss before → after", "Avoided / yr", "Cost / yr", "ROSI", "Break-even"],
+    DATA.controls.map((r) => ({ total: r.control.startsWith("ALL"), cells: [
+      r.control.startsWith("ALL") ? "All three together" : short(r.control),
+      `${money(r.ale_before)} → ${money(r.ale_after)}`, money(r.risk_reduction_per_year), money(r.annualized_cost),
+      { text: rosiTxt(r.rosi), cls: r.rosi > 0 ? "pos" : "neg" }, pct(r.break_even_reduction)] })),
+    [1, 2, 3, 4, 5]);
+})();
+
+/* ---------- loss exceedance curve (SVG) ---------- */
+let lecKey = DATA.lec[0].key;
+function niceMax(v) {
+  const steps = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1];
+  return steps.find((s) => s >= v * 1.05) || 1;
+}
+function drawLec() {
+  const view = DATA.lec.find((v) => v.key === lecKey);
+  const node = $("lecChart");
+  node.replaceChildren();
+  const lg = el("div", { class: "legend" });
+  [[view.after_label, "--series-1", false], ["Today", "--baseline", true]].forEach(([l, c, dash]) => {
+    const k = el("span", { class: "key" });
+    k.appendChild(el("span", { class: "ln" + (dash ? " dash" : ""), style: "background:var(" + c + ")" }));
+    k.appendChild(el("span", null, l));
+    lg.appendChild(k);
+  });
+  node.appendChild(lg);
+
+  const W = Math.max(300, node.clientWidth), H = Math.round(Math.min(380, Math.max(240, W * 0.42)));
+  const m = { l: 46, r: 16, t: 10, b: 30 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const xs = view.x, x0 = Math.log10(xs[0]), x1 = Math.log10(xs[xs.length - 1]);
+  const ymax = niceMax(Math.max(view.today[0], view.after[0]));
+  const X = (v) => m.l + (Math.log10(v) - x0) / (x1 - x0) * iw;
+  const Y = (p) => m.t + ih - (p / ymax) * ih;
+  const svg = sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `Loss exceedance curve, ${view.label}: today versus ${view.after_label}` });
+
+  const yt = 4;
+  for (let i = 0; i <= yt; i++) {
+    const p = ymax * i / yt, y = Y(p);
+    svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
+    svg.appendChild(sv("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", class: "axis-text" }, (p * 100).toFixed(ymax < 0.05 ? 1 : 0) + "%"));
+  }
+  const ticks = [1e3, 3e3, 1e4, 3e4, 1e5, 3e5, 1e6, 3e6, 1e7].filter((t) => t >= xs[0] && t <= xs[xs.length - 1]);
+  for (const t of ticks) {
+    svg.appendChild(sv("text", { x: X(t), y: H - 8, "text-anchor": "middle", class: "axis-text" }, t >= 1e6 ? `$${t / 1e6}M` : `$${t / 1e3}K`));
+  }
+  svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: "var(--axis)", "stroke-width": 1 }));
+
+  const path = (arr) => arr.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p).toFixed(1)}`).join("");
+  const area = sv("path", { d: path(view.after) + `L${X(xs[xs.length - 1])},${Y(0)}L${X(xs[0])},${Y(0)}Z`, fill: "var(--series-1)", opacity: 0.1 });
+  svg.appendChild(area);
+  svg.appendChild(sv("path", { d: path(view.today), fill: "none", stroke: "var(--baseline)", "stroke-width": 2, "stroke-dasharray": "5 4", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  svg.appendChild(sv("path", { d: path(view.after), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+
+  const cross = sv("line", { y1: m.t, y2: m.t + ih, stroke: "var(--axis)", "stroke-width": 1, opacity: 0 });
+  const dA = sv("circle", { r: 4.5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, opacity: 0 });
+  const dT = sv("circle", { r: 4.5, fill: "var(--baseline)", stroke: "var(--surface-1)", "stroke-width": 2, opacity: 0 });
+  svg.append(cross, dT, dA);
+  const hit = sv("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent", tabindex: 0 });
+  let idx = Math.round(xs.length * 0.6);
+  function at(i, e) {
+    idx = Math.max(0, Math.min(xs.length - 1, i));
+    const x = X(xs[idx]);
+    cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("opacity", 1);
+    dA.setAttribute("cx", x); dA.setAttribute("cy", Y(view.after[idx])); dA.setAttribute("opacity", 1);
+    dT.setAttribute("cx", x); dT.setAttribute("cy", Y(view.today[idx])); dT.setAttribute("opacity", 1);
+    const ev = e && e.clientX ? e : { clientX: svg.getBoundingClientRect().left + x, clientY: svg.getBoundingClientRect().top + Y(view.today[idx]) };
+    showTip(ev, `Annual loss of ${money(xs[idx], true)} or more`, [
+      { value: pct(view.after[idx]), label: view.after_label, color: "var(--series-1)" },
+      { value: pct(view.today[idx]), label: "Today", color: "var(--baseline)" },
+    ]);
+  }
+  hit.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), px = e.clientX - r.left;
+    const lv = x0 + (px - m.l) / iw * (x1 - x0);
+    let best = 0, bd = Infinity;
+    xs.forEach((v, i) => { const d = Math.abs(Math.log10(v) - lv); if (d < bd) { bd = d; best = i; } });
+    at(best, e);
+  });
+  hit.addEventListener("focus", () => at(idx));
+  hit.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { at(idx + 4); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { at(idx - 4); e.preventDefault(); }
+  });
+  const off = () => { hideTip(); [cross, dA, dT].forEach((n) => n.setAttribute("opacity", 0)); };
+  hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
+  svg.appendChild(hit);
+  node.appendChild(svg);
+
+  const marks = [1e4, 5e4, 1e5, 2.5e5, 5e5, 1e6].filter((t) => t >= xs[0] && t <= xs[xs.length - 1]);
+  const near = (t) => xs.reduce((b, v, i) => Math.abs(Math.log(v / t)) < Math.abs(Math.log(xs[b] / t)) ? i : b, 0);
+  tableView(node, ["Annual loss of at least", "Today", view.after_label],
+    marks.map((t) => { const i = near(t); return { cells: [money(t, true), pct(view.today[i]), pct(view.after[i])] }; }), [1, 2]);
+}
+(function lecSeg() {
+  const seg = $("lecSeg");
+  for (const v of DATA.lec) {
+    const b = el("button", { type: "button", "aria-pressed": String(v.key === lecKey) }, v.key === "combined" ? "All three" : scenShort(v.label));
+    b.addEventListener("click", () => {
+      lecKey = v.key;
+      seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      drawLec();
+    });
+    seg.appendChild(b);
+  }
+})();
+
+/* ---------- Square decision strip ---------- */
+function drawDecision() {
+  const node = $("decisionChart");
+  node.replaceChildren();
+  const be = DATA.break_even, cc = DATA.crit_c;
+  if (!be) return;
+  const W = Math.max(300, node.clientWidth), narrow = W < 600;
+  const axisY = narrow ? 104 : 78, H = axisY + 90;
+  const m = { l: 12, r: 12 }, iw = W - m.l - m.r;
+  const X = (p) => m.l + p * iw;
+  const svg = sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `Square pays for itself only above ${pct(be.break_even_chain_wide_share)} chain-wide; modelled status quo ${pct(be.modelled_chain_wide_share, 0)}` });
+  const bes = cc.map((r) => r.break_even_chain_wide_share).filter(isNum);
+  const lo = Math.min(...bes, be.break_even_chain_wide_share), hi = Math.max(...bes, be.break_even_chain_wide_share);
+  // pays-off zone (right of threshold)
+  svg.appendChild(sv("rect", { x: X(be.break_even_chain_wide_share), y: axisY - 16, width: X(1) - X(be.break_even_chain_wide_share), height: 32, fill: "var(--good)", opacity: 0.12, rx: 4 }));
+  svg.appendChild(sv("rect", { x: X(0), y: axisY - 16, width: X(be.break_even_chain_wide_share) - X(0), height: 32, fill: "var(--critical)", opacity: 0.07, rx: 4 }));
+  svg.appendChild(sv("line", { x1: X(0), x2: X(1), y1: axisY, y2: axisY, stroke: "var(--axis)", "stroke-width": 1 }));
+  // Criterion C range: bracket under the axis
+  const by = axisY + 46;
+  svg.appendChild(sv("path", { d: `M${X(lo)},${by - 5}V${by}H${X(hi)}V${by - 5}`, fill: "none", stroke: "var(--text-muted)", "stroke-width": 1 }));
+  bes.forEach((b) => svg.appendChild(sv("line", { x1: X(b), x2: X(b), y1: axisY - 16, y2: axisY + 16, stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "2 3" })));
+  [0, 0.25, 0.5, 0.75, 1].forEach((p) => {
+    svg.appendChild(sv("line", { x1: X(p), x2: X(p), y1: axisY + 16, y2: axisY + 21, stroke: "var(--axis)" }));
+    svg.appendChild(sv("text", { x: X(p), y: axisY + 34, "text-anchor": p === 0 ? "start" : p === 1 ? "end" : "middle", class: "axis-text" }, (p * 100) + "%"));
+  });
+  // threshold line
+  const tx = X(be.break_even_chain_wide_share);
+  svg.appendChild(sv("line", { x1: tx, x2: tx, y1: axisY - 24, y2: axisY + 16, stroke: "var(--text-primary)", "stroke-width": 2 }));
+  svg.appendChild(sv("text", { x: tx, y: axisY - 30, "text-anchor": "middle", fill: "var(--text-primary)", "font-size": 13, "font-weight": 650 }, `Break-even ≈ ${Math.round(be.break_even_chain_wide_share * 100)}%`));
+  svg.appendChild(sv("text", { x: X((lo + hi) / 2), y: by + 16, "text-anchor": "middle", class: "axis-text" }, `${Math.round(lo * 100)}–${Math.round(hi * 100)}% across Criterion C outcomes`));
+  // status quo marker + encrypting POS marker
+  const sq = be.modelled_chain_wide_share;
+  svg.appendChild(sv("circle", { cx: X(sq), cy: axisY, r: 6, fill: "var(--series-2)", stroke: "var(--surface-1)", "stroke-width": 2 }));
+  // on narrow screens the status-quo label sits one row higher, with a leader line
+  const sqY = narrow ? axisY - 46 : axisY - 24;
+  if (narrow) svg.appendChild(sv("line", { x1: X(sq), x2: X(sq), y1: sqY + 5, y2: axisY - 7, stroke: "var(--text-muted)", "stroke-width": 1 }));
+  svg.appendChild(sv("text", { x: X(sq), y: sqY, "text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12 }, `Status quo ${Math.round(sq * 100)}%`));
+  svg.appendChild(sv("circle", { cx: X(0) + 6, cy: axisY, r: 6, fill: "var(--baseline)", stroke: "var(--surface-1)", "stroke-width": 2 }));
+  svg.appendChild(sv("text", { x: X(0), y: 14, "text-anchor": "start", fill: "var(--text-muted)", "font-size": 12 }, "0% = current POS already encrypts"));
+  svg.appendChild(sv("text", { x: X(1), y: narrow ? 32 : 14, "text-anchor": "end", fill: "var(--good-text)", "font-size": 12, "font-weight": 600 }, "Pays for itself →"));
+  node.appendChild(svg);
+}
+(function decisionTables() {
+  const be = DATA.break_even;
+  if (be) $("squareSub").textContent = `ROSI ranges from ${rosiTxt(be.rosi_all_single_store)} (every breach single-store) to ${rosiTxt(be.rosi_all_chain_wide)} (every breach chain-wide).`;
+  if (DATA.crit_c.length) {
+    const sq = DATA.crit_c[0].status_quo_chain_wide_share;
+    table($("critTable"), ["§10.5 Criterion C outcome", `ROSI, status quo (${Math.round(sq * 100)}% chain-wide)`, "ROSI, POS already encrypts (0%)", "Break-even share"],
+      DATA.crit_c.map((r) => ({ cells: [r.criterion_c_outcome,
+        { text: rosiTxt(r.rosi_status_quo), cls: r.rosi_status_quo > 0 ? "pos" : "neg" },
+        { text: rosiTxt(r.rosi_pos_already_encrypts), cls: r.rosi_pos_already_encrypts > 0 ? "pos" : "neg" },
+        isNum(r.break_even_chain_wide_share) ? pct(r.break_even_chain_wide_share) : "never"] })), { num: [1, 2, 3] });
+  }
+  if (DATA.fragility.length) table($("fragTable"), ["Case", "Card-breach loss / yr", "P(card-brand charge) / incident", "Avoided / yr", "ROSI"],
+    DATA.fragility.map((r) => ({ cells: [r.case, money(r.scenario_ale), pct(r.p_brand_charge_per_event), money(r.control_loss_avoided),
+      { text: rosiTxt(r.control_rosi), cls: r.control_rosi > 0 ? "pos" : "neg" }] })), { num: [1, 2, 3, 4] });
+  if (DATA.card.length) {
+    const fmt = { pct: (v) => pct(v), pct2: (v) => pct(v, 2), int: (v) => isNum(v) ? Math.round(v).toLocaleString("en-US") : "–", money: (v) => money(v) };
+    table($("cardTable"), [""].concat(DATA.card.map((c) => c.case)),
+      DATA.card_rows.filter(([, k]) => DATA.card.some((c) => isNum(c[k])))
+        .map(([label, k, f]) => ({ cells: [label].concat(DATA.card.map((c) => fmt[f](c[k]))) })),
+      { num: DATA.card.map((_, i) => i + 1) });
+  }
+})();
+
+/* ---------- tornado ---------- */
+function drawTornado() {
+  const node = $("tornado");
+  node.replaceChildren();
+  const by = {};
+  for (const r of DATA.sens) (by[r.input] = by[r.input] || []).push(r);
+  const items = Object.entries(by).map(([input, rs]) => {
+    const base = rs[0].combined_ale_base;
+    const lo = rs.reduce((a, r) => r.combined_ale < a.combined_ale ? r : a);
+    const hi = rs.reduce((a, r) => r.combined_ale > a.combined_ale ? r : a);
+    return { input, base, lo, hi, span: hi.combined_ale - lo.combined_ale };
+  }).sort((a, b) => b.span - a.span);
+  const base = items.length ? items[0].base : 0;
+  const maxd = Math.max(...items.map((it) => Math.max(base - it.lo.combined_ale, it.hi.combined_ale - base)), 1);
+  const lg = el("div", { class: "legend" });
+  [["Lower expected loss", "--div-low"], ["Higher expected loss", "--div-high"]].forEach(([l, c]) => {
+    const k = el("span", { class: "key" });
+    k.appendChild(el("span", { class: "sw", style: "background:var(" + c + ")" }));
+    k.appendChild(el("span", null, l)); lg.appendChild(k);
+  });
+  node.appendChild(lg);
+  const box = el("div", { class: "tornado" });
+  for (const it of items) {
+    const row = el("div", { class: "trow", "aria-label": it.input });
+    row.appendChild(el("div", { class: "hrow name", style: "display:block" }, it.input));
+    const tr = el("div", { class: "ttrack" });
+    const narrow = node.clientWidth < 520;
+    const half = 50, scale = (narrow ? 20 : 34) / maxd;  // leave room for labels
+    const xl = (r) => narrow ? money(r.combined_ale, true) : `${money(r.combined_ale, true)} (×${r.factor})`;
+    tr.appendChild(el("div", { class: "mid", style: `left:${half}%` }));
+    const eps = base * 0.001;  // changes under 0.1% count as no change
+    const dl = base - it.lo.combined_ale, dh = it.hi.combined_ale - base;
+    if (dl > eps) {
+      tr.appendChild(el("div", { class: "tb lo", style: `right:${half}%;width:${dl * scale}%` }));
+      tr.appendChild(el("span", { class: "tl", style: `right:calc(${half + dl * scale}% + 6px)` }, xl(it.lo)));
+    }
+    if (dh > eps) {
+      tr.appendChild(el("div", { class: "tb hi", style: `left:${half}%;width:${dh * scale}%` }));
+      tr.appendChild(el("span", { class: "tl", style: `left:calc(${half + dh * scale}% + 6px)` }, xl(it.hi)));
+    }
+    if (dl <= eps && dh <= eps) tr.appendChild(el("span", { class: "tl", style: `left:calc(${half}% + 6px)` }, "no change"));
+    row.appendChild(tr);
+    const tip = [
+      { value: money(it.lo.combined_ale), label: `input ×${it.lo.factor}`, color: "var(--div-low)" },
+      { value: money(it.hi.combined_ale), label: `input ×${it.hi.factor}`, color: "var(--div-high)" },
+      { value: money(base), label: "base case" },
+    ];
+    if (isNum(it.lo.control_rosi)) tip.push({ value: `${rosiTxt(it.lo.control_rosi)} / ${rosiTxt(it.hi.control_rosi)}`, label: "ROSI of its control" });
+    hoverable(row, (e) => showTip(e, it.input, tip));
+    box.appendChild(row);
+  }
+  node.appendChild(box);
+  tableView(node, ["Input", "Change", "Its scenario's loss", "Combined loss", "Combined 1-in-20", "ROSI of its control"],
+    DATA.sens.map((r) => ({ cells: [r.input, "×" + r.factor, `${money(r.scenario_ale_base)} → ${money(r.scenario_ale)}`,
+      money(r.combined_ale), money(r.combined_p95), rosiTxt(r.control_rosi)] })), [2, 3, 4, 5]);
+}
+
+(function effTable() {
+  const by = {};
+  for (const r of DATA.eff_sens) (by[r.control] = by[r.control] || {})[r.effectiveness_factor] = r;
+  table($("effTable"), ["Control", "50% lower", "As modelled", "50% higher"],
+    Object.entries(by).map(([c, f]) => ({ cells: [short(c)].concat([0.5, 1, 1.5].map((k) => f[k]
+      ? { text: rosiTxt(f[k].rosi) + (f[k].capped_at_100pct ? "*" : ""), cls: f[k].rosi > 0 ? "pos" : "neg" } : "–")) })),
+    { num: [1, 2, 3] });
+  if (DATA.eff_sens.some((r) => r.capped_at_100pct)) $("effTable").after(el("p", { class: "muted small", style: "margin:8px 0 0" }, "* capped at removing 100% of the targeted input."));
+})();
+
+/* ---------- inputs ---------- */
+(function inputs() {
+  const pretty = (p) => p.replace(/^controls\./, "control: ").replace(/\.effect -> /, " → ").replace(/_/g, " ");
+  const est = $("estList");
+  DATA.estimates.forEach((p) => { const li = el("li"); li.appendChild(el("code", null, pretty(p))); est.appendChild(li); });
+  const ms = $("missList");
+  if (!DATA.missing.length) ms.appendChild(el("li", null, "None. Every input is sourced or a labelled analyst estimate."));
+  DATA.missing.forEach((p) => { const li = el("li"); li.appendChild(el("code", null, pretty(p))); ms.appendChild(li); });
+  table($("scenTable"), ["Scenario", "Incidents / yr", "Avg per incident", "1-in-100 yr"],
+    DATA.scenarios.map((s) => ({ cells: [scenShort(s.scenario), s.mean_loss_events_per_year.toFixed(3), money(s.avg_cost_per_event), money(s.p99)] })),
+    { num: [1, 2, 3] });
+  $("footer").textContent = `Generated by run_analysis.py from ${M.assumptions} on ${M.generated}. ${M.iterations.toLocaleString("en-US")} simulated years per scenario, seed ${M.seed}. Full tables: outputs/results.md.`;
+})();
+
+/* ---------- theme & responsive redraw ---------- */
+(function theme() {
+  const root = document.documentElement, btn = $("themeBtn");
+  let saved = null;
+  try { saved = localStorage.getItem("fair-theme"); } catch (e) { /* storage unavailable */ }
+  if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  const current = () => root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const label = () => { btn.textContent = current() === "dark" ? "Light theme" : "Dark theme"; };
+  label();
+  btn.addEventListener("click", () => {
+    const next = current() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("fair-theme", next); } catch (e) { /* ignore */ }
+    label(); redraw();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { label(); redraw(); });
+})();
+function redraw() { drawLec(); drawDecision(); drawTornado(); }
+redraw();
+let rt;
+window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(redraw, 120); });
+</script>
+</body>
+</html>
