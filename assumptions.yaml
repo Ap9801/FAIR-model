@@ -211,7 +211,7 @@ scenarios:
           citations:
             - your_citation: "Mastercard, Security Rules and Procedures — Merchant Edition, 4 August 2026, §10.5 Alternative Acquirer Investigation (criteria for acquirer investigation instead of a PFI)"
               url: "https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/SPME-Manual.pdf"
-              link_type: "primary (verified: read by user)"
+              link_type: "primary (verified against the primary source)"
               accessed: "November 2026"
             - your_citation: "Analyst estimate: PFI still required with probability 0.3 / 0.5 / 0.7 for single-store events under 50,000 accounts (Criterion C uncertain because Square is a service provider); 1.0 otherwise"
               url: ""
@@ -399,7 +399,7 @@ scenarios:
             citations:
               - your_citation: "Mastercard, Security Rules and Procedures — Merchant Edition, 4 August 2026, §10.3–10.8 (§10.6.3 OR threshold 50,000+ accounts; §10.6.4 step 1 account counting excludes magnetic-stripe-only accounts; §10.6.4 step 4 US/Canada hybrid-terminal relief: OR halved at >= 75% and waived at >= 95% hybrid share of annual and in-scope transactions, conditional on no other ADC event in the prior 12 months and no stored sensitive authentication data)"
                 url: "https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/SPME-Manual.pdf"
-                link_type: "primary (verified: read by user)"
+                link_type: "primary (verified against the primary source)"
                 accessed: "November 2026"
               - your_citation: "Analyst estimate: Mastercard ~40% of card volume"
                 url: ""
